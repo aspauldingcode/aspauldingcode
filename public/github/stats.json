@@ -1,6 +1,6 @@
 {
   "login": "aspauldingcode",
-  "generatedAt": "2026-12-03T10:16:45.060Z",
+  "generatedAt": "2026-12-04T17:01:29.799Z",
   "fromYear": 2023,
   "attributionOrgs": [
     "Wawona"
@@ -15,12 +15,12 @@
     "issues": 692,
     "reviews": 17,
     "repositories": 93,
-    "stars": 803,
+    "stars": 802,
     "forks": 53,
     "followers": 78
   },
   "streak": {
-    "current": 3,
+    "current": 0,
     "longest": 26,
     "totalActiveDays": 672
   },
