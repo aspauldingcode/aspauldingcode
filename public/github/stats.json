@@ -1,6 +1,6 @@
 {
   "login": "aspauldingcode",
-  "generatedAt": "2026-12-04T17:01:29.799Z",
+  "generatedAt": "2026-12-05T17:15:00.962Z",
   "fromYear": 2023,
   "attributionOrgs": [
     "Wawona"
@@ -9,74 +9,74 @@
     "wawona/agent-device"
   ],
   "metrics": {
-    "commits": 5402,
-    "contributions": 6317,
+    "commits": 5835,
+    "contributions": 6908,
     "pullRequests": 75,
-    "issues": 692,
+    "issues": 848,
     "reviews": 17,
-    "repositories": 93,
+    "repositories": 95,
     "stars": 802,
     "forks": 53,
     "followers": 78
   },
   "streak": {
-    "current": 0,
+    "current": 6,
     "longest": 26,
-    "totalActiveDays": 672
+    "totalActiveDays": 675
   },
   "languages": [
     {
       "name": "Python",
-      "size": 22293324,
-      "percent": 34,
+      "size": 22511367,
+      "percent": 32.7,
       "color": "#3572A5"
     },
     {
       "name": "Rust",
-      "size": 17480898,
-      "percent": 26.7,
+      "size": 18891072,
+      "percent": 27.5,
       "color": "#dea584"
     },
     {
       "name": "Swift",
-      "size": 6801295,
-      "percent": 10.4,
+      "size": 7015540,
+      "percent": 10.2,
       "color": "#F05138"
     },
     {
       "name": "Objective-C",
-      "size": 4583968,
-      "percent": 7,
+      "size": 4634913,
+      "percent": 6.7,
       "color": "#438eff"
     },
     {
       "name": "JavaScript",
-      "size": 4302268,
-      "percent": 6.6,
+      "size": 4329011,
+      "percent": 6.3,
       "color": "#f1e05a"
     },
     {
       "name": "C",
-      "size": 3786088,
-      "percent": 5.8,
+      "size": 3799208,
+      "percent": 5.5,
       "color": "#555555"
     },
     {
       "name": "Nix",
-      "size": 2065256,
-      "percent": 3.2,
+      "size": 3222853,
+      "percent": 4.7,
       "color": "#7e7eff"
     },
     {
       "name": "Shell",
-      "size": 1312458,
+      "size": 1348426,
       "percent": 2,
       "color": "#89e051"
     },
     {
       "name": "Other",
-      "size": 2867404,
-      "percent": 4.4,
+      "size": 2985293,
+      "percent": 4.3,
       "color": "#8b949e"
     }
   ]
