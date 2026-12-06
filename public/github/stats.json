@@ -1,6 +1,6 @@
 {
   "login": "aspauldingcode",
-  "generatedAt": "2026-12-05T17:15:00.962Z",
+  "generatedAt": "2026-12-06T17:11:49.384Z",
   "fromYear": 2023,
   "attributionOrgs": [
     "Wawona"
@@ -9,32 +9,32 @@
     "wawona/agent-device"
   ],
   "metrics": {
-    "commits": 5835,
-    "contributions": 6908,
+    "commits": 5851,
+    "contributions": 6924,
     "pullRequests": 75,
     "issues": 848,
     "reviews": 17,
     "repositories": 95,
-    "stars": 802,
+    "stars": 801,
     "forks": 53,
     "followers": 78
   },
   "streak": {
-    "current": 6,
+    "current": 7,
     "longest": 26,
-    "totalActiveDays": 675
+    "totalActiveDays": 676
   },
   "languages": [
     {
       "name": "Python",
-      "size": 22511367,
+      "size": 22520989,
       "percent": 32.7,
       "color": "#3572A5"
     },
     {
       "name": "Rust",
-      "size": 18891072,
-      "percent": 27.5,
+      "size": 18970327,
+      "percent": 27.6,
       "color": "#dea584"
     },
     {
@@ -63,13 +63,13 @@
     },
     {
       "name": "Nix",
-      "size": 3222853,
+      "size": 3226107,
       "percent": 4.7,
       "color": "#7e7eff"
     },
     {
       "name": "Shell",
-      "size": 1348426,
+      "size": 1351634,
       "percent": 2,
       "color": "#89e051"
     },
