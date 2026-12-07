@@ -1,13 +1,13 @@
 {
   "ok": false,
-  "checkedAt": "2026-11-30",
+  "checkedAt": "2026-12-07",
   "packages": [
     {
       "name": "astro",
       "status": "current",
       "current": "5.18.2",
       "wanted": "5.18.2",
-      "latest": "7.4.13",
+      "latest": "7.4.14",
       "nextMajor": true
     },
     {
@@ -23,7 +23,7 @@
       "status": "current",
       "current": "8.2.11",
       "wanted": "8.2.11",
-      "latest": "11.0.22",
+      "latest": "12.0.0",
       "nextMajor": true
     },
     {
