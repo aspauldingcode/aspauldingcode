@@ -1,6 +1,6 @@
 {
   "login": "aspauldingcode",
-  "generatedAt": "2026-12-07T21:55:13.050Z",
+  "generatedAt": "2026-12-08T20:29:18.686Z",
   "fromYear": 2023,
   "attributionOrgs": [
     "Wawona"
@@ -9,74 +9,74 @@
     "wawona/agent-device"
   ],
   "metrics": {
-    "commits": 5908,
-    "contributions": 6981,
+    "commits": 5943,
+    "contributions": 7016,
     "pullRequests": 75,
     "issues": 848,
     "reviews": 17,
     "repositories": 95,
-    "stars": 802,
+    "stars": 803,
     "forks": 53,
     "followers": 78
   },
   "streak": {
-    "current": 8,
+    "current": 9,
     "longest": 26,
-    "totalActiveDays": 677
+    "totalActiveDays": 678
   },
   "languages": [
     {
       "name": "Python",
-      "size": 22528404,
-      "percent": 32.7,
+      "size": 22790564,
+      "percent": 32.2,
       "color": "#3572A5"
     },
     {
       "name": "Rust",
-      "size": 19072831,
-      "percent": 27.7,
+      "size": 19433280,
+      "percent": 27.4,
       "color": "#dea584"
     },
     {
       "name": "Swift",
       "size": 7015540,
-      "percent": 10.2,
+      "percent": 9.9,
       "color": "#F05138"
     },
     {
       "name": "Objective-C",
       "size": 4634913,
-      "percent": 6.7,
+      "percent": 6.5,
       "color": "#438eff"
     },
     {
       "name": "JavaScript",
-      "size": 4330266,
-      "percent": 6.3,
+      "size": 4332151,
+      "percent": 6.1,
       "color": "#f1e05a"
     },
     {
       "name": "C",
-      "size": 3799208,
-      "percent": 5.5,
+      "size": 4109255,
+      "percent": 5.8,
       "color": "#555555"
     },
     {
       "name": "Nix",
-      "size": 3227594,
-      "percent": 4.7,
+      "size": 3931977,
+      "percent": 5.6,
       "color": "#7e7eff"
     },
     {
       "name": "Shell",
-      "size": 1353882,
+      "size": 1385574,
       "percent": 2,
       "color": "#89e051"
     },
     {
       "name": "Other",
-      "size": 2985296,
-      "percent": 4.3,
+      "size": 3197654,
+      "percent": 4.5,
       "color": "#8b949e"
     }
   ]
