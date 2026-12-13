@@ -2,6 +2,7 @@
 export const prerender = true;
 
 import workSheet from '@/styles/work.css?url';
+import covers from '@/assets/modernorange-covers.avif?inline';
 import BandPlayer from '@/components/BandPlayer';
 import DetailCrumb from '@/components/DetailCrumb';
 import ImageCarousel from '@/components/ImageCarousel';
@@ -98,7 +99,9 @@ const seo = projectSeo(project);
 
         {
           project.music && project.tracks?.length ? (
-            <BandPlayer client:visible catalog={project.tracks} />
+            <div style={{ '--cover-art': `url(${covers})` }}>
+              <BandPlayer client:visible catalog={project.tracks} />
+            </div>
           ) : null
         }
       </article>

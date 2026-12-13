@@ -12,7 +12,7 @@ describe('ModernOrange preview requests', () => {
     const preload = load('414437123');
     const click = load('414437123');
     expect(click).toBe(preload);
-    expect(request).toHaveBeenCalledExactlyOnceWith('/api/tidal-tracks?ids=414437123', { signal: undefined });
+    expect(request).toHaveBeenCalledExactlyOnceWith('/api/tidal-tracks?media=audio&ids=414437123', { signal: undefined });
     release(json({ tracks: [{ id: '414437123', uri: '/preview.m3u8' }] }));
     await expect(click).resolves.toMatchObject({ uri: '/preview.m3u8' });
   });
