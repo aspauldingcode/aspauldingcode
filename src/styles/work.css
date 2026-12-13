@@ -1182,12 +1182,13 @@ a.profile-card-head:focus-visible {
   padding: 0;
   display: grid;
   gap: 0.25rem;
-  max-height: 11rem;
+  max-block-size: 12.25rem; /* Five 2rem rows, gaps, and half of row six. */
   overflow: auto;
 }
 
 .player-tracks button {
   width: 100%;
+  min-block-size: 2rem;
   text-align: left;
   font: inherit;
   font-size: 0.9rem;
