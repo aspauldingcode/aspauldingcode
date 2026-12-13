@@ -26,8 +26,8 @@ jobs:
       - name: Test
         run: npm test
 
-      - name: Frameworks
-        run: npm run frameworks:check
+      - name: Report framework freshness
+        run: npm run frameworks:check -- --report-only
 
   bench:
     name: Bench

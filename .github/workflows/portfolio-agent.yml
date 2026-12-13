@@ -75,9 +75,10 @@ jobs:
 
           git checkout -B "$BRANCH"
 
-          git add resume.json content/work drafts artifacts/activity.json || true
-          if git diff --cached --quiet; then
-            echo "Nothing to commit."
+          git add -- resume.json content/work
+          if git diff --cached --quiet -- resume.json content/work; then
+            echo "No portfolio content changed. Skipping branch push and pull request."
+            echo "No portfolio content changed; no pull request was opened." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
 
@@ -106,10 +107,9 @@ jobs:
 
           - Review \`resume.json\` carefully
           - Check any \`content/work\` blurb / \`imageAlts\` edits for accuracy
-          - Optional files under \`drafts/\` are paste-ready (LinkedIn / README exploring)
 
           ## Source
-          - Activity: \`artifacts/activity.json\`
+          - Source activity was collected in this workflow run; raw activity notes are not committed.
           - LLM: Groq/Gemini if secret present, otherwise activity notes only
 
           Human merge required. Do not auto-merge.
