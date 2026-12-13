@@ -5,6 +5,7 @@ import ContributionGraphPanel from '@/components/ContributionGraphPanel.astro';
 import GitHubStats from '@/components/GitHubStats';
 import PreparedPreviews from '@/components/PreparedPreviews.astro';
 import HireBar from '@/components/HireBar.astro';
+import MobileDetailHeader from '@/components/MobileDetailHeader';
 import PrintButton from '@/components/PrintButton';
 import Section from '@/components/Section';
 import SiteFooter from '@/components/SiteFooter';
@@ -219,6 +220,7 @@ const warmProjects = getProjects().map((p) => ({
 </div>
 
 <HireBar name={home.name} />
+<template data-mobile-detail-header><MobileDetailHeader /></template>
 <PreparedPreviews links={portfolioPreviewLinks(home)} />
 
 <script

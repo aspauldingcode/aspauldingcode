@@ -1,6 +1,7 @@
 'use client';
 
 import ContactForm from '@/components/ContactForm';
+import MobileDetailHeader from '@/components/MobileDetailHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { hasHireIntent } from '@/lib/hireIntent';
 import { scheduleScrollToHomeSection } from '@/lib/scrollHomeSection';
@@ -167,6 +168,7 @@ export default function SplitShell({
         aria-hidden={shown ? undefined : true}
         inert={shown ? undefined : true}
       >
+        <MobileDetailHeader />
         <Suspense fallback={<div className="split-detail-slot">{children}</div>}>
           <DetailSlot active={active} viewUrl={viewUrl}>
             {children}

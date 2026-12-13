@@ -144,9 +144,9 @@ export function initHireMe(els: HireMeEls): () => void {
     return Boolean(shell?.hasAttribute('data-home-shell') && shell.hasAttribute('data-open'));
   };
 
-  // Overlay or narrow column. Do not read window.location: Safari can still
-  // report / while the project pane is already taking the view.
-  const detailOpen = () => overlayOpen() || (narrow.matches && columnOpen());
+  // Narrow detail routes have their own in-flow header; only the wide overlay
+  // needs the floating hire bar or its measured height.
+  const mobileDetailOpen = () => narrow.matches && columnOpen();
 
   function countLines(el: HTMLElement) {
     const range = document.createRange();
@@ -189,6 +189,7 @@ export function initHireMe(els: HireMeEls): () => void {
   }
 
   function pin() {
+    if (mobileDetailOpen()) return;
     hostEl.hidden = false;
     const main = mainEl();
     const wrap = pinWrap();
@@ -219,7 +220,7 @@ export function initHireMe(els: HireMeEls): () => void {
   }
 
   function writeChrome() {
-    if (!detailOpen() || !hostEl.classList.contains('is-on')) {
+    if (narrow.matches || !overlayOpen() || !hostEl.classList.contains('is-on')) {
       if (!chromeH) return;
       chromeH = '';
       document.documentElement.style.removeProperty('--hire-chrome');
@@ -294,10 +295,14 @@ export function initHireMe(els: HireMeEls): () => void {
   }
 
   function sync() {
+    if (mobileDetailOpen()) {
+      setPhase(IDLE);
+      writeChrome();
+      return;
+    }
     pin();
 
-    const detail = detailOpen();
-    if (detail) {
+    if (overlayOpen()) {
       wasDetail = true;
       if (phase !== DOCKED) setPhase(DOCKED);
       writeChrome();
