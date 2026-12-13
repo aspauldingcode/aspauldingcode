@@ -4,6 +4,7 @@ export type MusicTrack = {
   id: string;
   title: string;
   starred?: boolean;
+  coverSlot?: 0 | 1 | 2 | 3;
 };
 
 export type ProjectMeta = {

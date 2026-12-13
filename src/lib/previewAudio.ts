@@ -3,7 +3,47 @@ import { createPreviewLoader } from './trackPreview';
 const BYTE_LIMIT = 2 * 1024 * 1024;
 const DURATION_LIMIT = 45;
 
-export type PreviewAudio = { audio: AudioBuffer; cover: string | null };
+const encoded = byteCache<ArrayBuffer>(6 * 1024 * 1024, (bytes) => bytes.byteLength);
+
+function byteCache<T>(limit: number, size: (value: T) => number) {
+  const entries = new Map<string, T>();
+  let total = 0;
+  return {
+    get(id: string) {
+      const value = entries.get(id);
+      if (value === undefined) return;
+      entries.delete(id);
+      entries.set(id, value);
+      return value;
+    },
+    set(id: string, value: T) {
+      const bytes = size(value);
+      if (bytes > limit || entries.has(id)) return;
+      while (total + bytes > limit) {
+        const oldest = entries.entries().next().value!;
+        entries.delete(oldest[0]);
+        total -= size(oldest[1]);
+      }
+      entries.set(id, value);
+      total += bytes;
+    },
+  };
+}
+
+export function createPreviewAudioLoader(context: BaseAudioContext) {
+  // Cache decoded PCM for quick repeats, plus a smaller shared cache of
+  // compressed previews for wider hopping and returning to the project.
+  const decoded = byteCache<AudioBuffer>(24 * 1024 * 1024,
+    (audio) => 4 * audio.length * audio.numberOfChannels);
+  return async (id: string, signal: AbortSignal) => {
+    signal.throwIfAborted();
+    const resident = decoded.get(id);
+    if (resident) return resident;
+    const audio = await loadPreviewAudio(context, id, signal, encoded);
+    decoded.set(id, audio);
+    return audio;
+  };
+}
 
 export class PreviewUnavailable extends Error {}
 
@@ -29,7 +69,17 @@ function lines(text: string) {
 
 export async function loadPreviewAudio(
   context: BaseAudioContext, id: string, signal: AbortSignal,
-): Promise<PreviewAudio> {
+  cache?: ReturnType<typeof byteCache<ArrayBuffer>>,
+): Promise<AudioBuffer> {
+  async function decode(bytes: ArrayBuffer) {
+    // decodeAudioData transfers ownership of its input; retain the original.
+    const audio = await context.decodeAudioData(cache ? bytes.slice(0) : bytes);
+    signal.throwIfAborted();
+    if (audio.duration > DURATION_LIMIT) throw new Error('Preview too long');
+    return audio;
+  }
+  const saved = cache?.get(id);
+  if (saved) return decode(saved);
   const row = await createPreviewLoader()(id, signal);
   if (!row.uri && !row.manifest) throw new PreviewUnavailable();
   const base = row.uri ? proxyUrl(row.uri) : location.href;
@@ -74,10 +124,9 @@ export async function loadPreviewAudio(
       offset += part.byteLength;
     }
     try {
-      const audio = await context.decodeAudioData(source.buffer);
-      signal.throwIfAborted();
-      if (audio.duration > DURATION_LIMIT) throw new Error('Preview too long');
-      return { audio, cover: row.coverUrl ?? null };
+      const audio = await decode(source.buffer);
+      cache?.set(id, source.buffer);
+      return audio;
     } catch (error) {
       // Some decoders accept AAC-LC but not the smaller HE-AAC rendition.
       if (!(error instanceof DOMException) || error.name !== 'EncodingError' ||

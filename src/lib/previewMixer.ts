@@ -1,15 +1,15 @@
-import { loadPreviewAudio, PreviewUnavailable, type PreviewAudio } from './previewAudio';
+import { createPreviewAudioLoader, PreviewUnavailable } from './previewAudio';
 
 export type PreviewState = {
   index: number;
   phase: 'idle' | 'loading' | 'playing' | 'paused' | 'error';
-  cover: string | null;
+  selected?: number;
   loading: boolean;
   unavailable: readonly number[];
   error: string;
 };
 
-type Clip = PreviewAudio & { index: number; lead: number };
+type Clip = { audio: AudioBuffer; index: number; lead: number };
 type Voice = {
   clip: Clip;
   source: AudioBufferSourceNode;
@@ -63,6 +63,7 @@ export function createPreviewMixer(
   update: (state: PreviewState) => void,
   progress: (time: number, duration: number) => void,
 ) {
+  const loadAudio = createPreviewAudioLoader(context);
   const master = context.createGain();
   // Two correlated full-scale previews cannot clip at the middle of the fade.
   master.gain.value = Math.SQRT1_2;
@@ -73,7 +74,6 @@ export function createPreviewMixer(
   let request: { index: number; abort: AbortController; auto: boolean } | null = null;
   let autoTried: Voice | null = null;
   let index = 0;
-  let cover: string | null = null;
   let sealed = false;
   let tick: ReturnType<typeof setInterval> | undefined;
   const unavailable = new Set<number>();
@@ -81,7 +81,7 @@ export function createPreviewMixer(
   const position = (v: Voice) => Math.min(v.clip.audio.duration, v.offset + Math.max(0, context.currentTime - v.start));
   const publish = (error = '') => update({
     index,
-    cover,
+    selected: request && !request.auto ? request.index : undefined,
     error,
     loading: !!request && (!request.auto || !active),
     phase: active ? 'playing' : request ? 'loading' : error ? 'error' : paused ? 'paused' : 'idle',
@@ -157,7 +157,6 @@ export function createPreviewMixer(
     paused = null;
     autoTried = null;
     index = clip.index;
-    cover = clip.cover;
     progress(offset, clip.audio.duration);
     if (tick === undefined) {
       tick = setInterval(() => {
@@ -182,16 +181,16 @@ export function createPreviewMixer(
       return;
     }
     cancel();
+    if (candidate === active?.clip.index) { publish(); return; }
     const job = { index: candidate, abort: new AbortController(), auto };
     request = job;
     if (!active && !paused) index = candidate;
     const { signal } = job.abort;
     publish();
     try {
+      const audio = await loadAudio(tracks[candidate]!, signal);
+      const lead = leadIn(audio);
       while (tail && !signal.aborted) await wait(35, signal);
-      signal.throwIfAborted();
-      const buffer = await loadPreviewAudio(context, tracks[candidate]!, signal);
-      const lead = leadIn(buffer.audio);
       if (job.auto && active) {
         const from = active;
         while (active === from && job.auto && !signal.aborted && from.clip.audio.duration - position(from) > lead + FADE + 0.045) {
@@ -199,7 +198,7 @@ export function createPreviewMixer(
         }
       }
       signal.throwIfAborted();
-      start({ ...buffer, index: candidate, lead }, 0);
+      start({ audio, index: candidate, lead }, 0);
       request = null;
       publish();
     } catch (error) {

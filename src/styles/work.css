@@ -1160,7 +1160,8 @@ a.profile-card-head:focus-visible {
   width: 3rem;
   height: 3rem;
   border-radius: 4px;
-  object-fit: cover;
+  background-image: var(--cover-art);
+  background-size: 400% 100%;
   border: 1px solid var(--line);
 }
 
