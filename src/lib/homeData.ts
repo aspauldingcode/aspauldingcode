@@ -36,7 +36,6 @@ export type HomeModel = {
   alsoLinks: HomeAlsoLink[];
   githubProfile: string;
   githubProfileLabel: string;
-  githubViewHref: string;
   education: {
     institution: string;
     href?: string;
@@ -162,7 +161,6 @@ export function homeModel(): HomeModel {
     alsoLinks,
     githubProfile,
     githubProfileLabel: githubProfile.replace(/^https?:\/\//, '').replace(/\/$/, ''),
-    githubViewHref: viewHref(githubProfile),
     education,
     experience,
     skills,

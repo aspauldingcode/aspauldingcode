@@ -33,6 +33,8 @@ const svg = renderContributionSvg(graph, currentYearBand(graph));
       <a
         class="github-graph-link"
         href={href}
+        target="_blank"
+        rel="noopener noreferrer"
         aria-label={`GitHub contribution graph for @${graph.login}`}
         set:html={svg}
       />
