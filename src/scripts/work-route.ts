@@ -2,7 +2,8 @@ import { canPrefetch, enqueueImages, paneImageSrcs } from '@/lib/prefetchImages'
 import { CLOSE_WORK_EVENT } from '@/lib/hireIntent';
 import { goToHireContact } from '@/lib/hireMeRuntime';
 import { VIEW_EVENT } from '@/lib/profileCardView';
-import { viewQueryFromHref } from '@/lib/viewHref';
+import { isEwuHomePreview, viewQueryFromHref } from '@/lib/viewHref';
+import { setPreviewTabIcon } from '@/lib/previewTabIcon';
 import {
   WORK_STATE,
   extractWorkDetail,
@@ -19,6 +20,7 @@ import { hydrateWorkIslands, retargetWorkIslands } from '@/scripts/hydrate-islan
 import workSheet from '@/styles/work.css?url';
 
 const VIEW_PANE = 'view';
+const EWU_PANE = 'ewu-view';
 const panes = new Map<string, HTMLElement>();
 const titles = new Map<string, string>();
 const inflight = new Map<string, Promise<HTMLElement | null>>();
@@ -207,9 +209,12 @@ function showPrepared(slug: string): boolean {
     if (!(child instanceof HTMLElement)) continue;
     setPaneShown(child, child === pane);
   }
-  syncChrome(slug, true);
+  syncChrome(slug === EWU_PANE ? VIEW_PANE : slug, true);
   const title = titles.get(slug);
   if (title) document.title = title;
+  setPreviewTabIcon(slug === EWU_PANE
+    ? pane.querySelector('.profile-card-favicon')?.getAttribute('src') ?? null
+    : null);
   const scroller = host.closest('.split-detail');
   if (scroller instanceof HTMLElement) scroller.scrollTop = 0;
   return true;
@@ -274,6 +279,31 @@ export function openPreparedWork(slug: string, push: boolean) {
   });
 }
 
+/** The HTML is rendered at build time; never parse or hydrate it on click. */
+function prepareEwuPane(): HTMLElement | null {
+  const ready = panes.get(EWU_PANE);
+  if (ready) return ready;
+  const template = document.querySelector('template[data-prepared-ewu-view]');
+  if (!(template instanceof HTMLTemplateElement)) return null;
+  const host = cacheHost();
+  if (!host) return null;
+  const wrap = document.createElement('div');
+  wrap.dataset.workPane = EWU_PANE;
+  wrap.append(template.content.cloneNode(true));
+  setPaneShown(wrap, false);
+  host.append(wrap);
+  panes.set(EWU_PANE, wrap);
+  titles.set(EWU_PANE, 'Eastern Washington University');
+  return wrap;
+}
+
+function warmEwuPane() {
+  const pane = prepareEwuPane();
+  if (pane && canPrefetch()) {
+    enqueueImages(paneImageSrcs(pane).filter((src) => src.startsWith('/ewu/')), { decode: true });
+  }
+}
+
 function ensureViewPane(): HTMLElement | null {
   const ready = panes.get(VIEW_PANE);
   if (ready) return ready;
@@ -308,15 +338,16 @@ async function mountView(pane: HTMLElement) {
 export function openPreparedView(href: string, push: boolean) {
   const raw = viewQueryFromHref(href, window.location.origin);
   if (!raw) return;
+  const ewuPane = isEwuHomePreview(raw) ? prepareEwuPane() : null;
   void ensureSheet(workSheet).then(() => {
-    const pane = ensureViewPane();
+    const pane = ewuPane ?? ensureViewPane();
     if (!pane) return;
     const next = `/view?u=${encodeURIComponent(raw)}`;
     const here = `${window.location.pathname}${window.location.search}`;
     if (push && here !== next) {
       history.pushState({ [WORK_STATE]: VIEW_PANE }, '', next);
     }
-    if (!showPrepared(VIEW_PANE)) return;
+    if (!showPrepared(ewuPane ? EWU_PANE : VIEW_PANE) || ewuPane) return;
     requestAnimationFrame(() => {
       void mountView(pane);
     });
@@ -335,6 +366,7 @@ function closeToHome(push: boolean) {
   hideReactSlot(false);
   syncChrome(null, false);
   if (homeTitle) document.title = homeTitle;
+  setPreviewTabIcon(null);
   if (push) history.pushState({ [WORK_STATE]: '' }, '', '/');
 }
 
@@ -426,7 +458,11 @@ function onIntent(event: Event) {
   if (!(anchor instanceof HTMLAnchorElement)) return;
   const slug = workSlugFromHref(anchor.href, window.location.origin);
   if (slug) void prepareSlug(slug, true);
-  if (viewQueryFromHref(anchor.href, window.location.origin)) void ensureSheet(workSheet);
+  const raw = viewQueryFromHref(anchor.href, window.location.origin);
+  if (raw) {
+    if (isEwuHomePreview(raw)) warmEwuPane();
+    void ensureSheet(workSheet);
+  }
 }
 
 function onPop() {
@@ -462,6 +498,11 @@ export function bootWorkRoute() {
   document.addEventListener('focusin', onIntent, { passive: true });
   window.addEventListener('popstate', onPop);
 
+  if (startedOnHome && canPrefetch() && prepareEwuPane()) {
+    void ensureSheet(workSheet);
+    if (document.readyState === 'complete') warmEwuPane();
+    else window.addEventListener('load', warmEwuPane, { once: true });
+  }
   const slugs = knownSlugs();
   const first = initial ? [initial, ...slugs.filter((s) => s !== initial)] : slugs;
   for (const slug of first) void prepareSlug(slug, slug === initial || canPrefetch());

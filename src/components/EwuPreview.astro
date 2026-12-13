@@ -1,0 +1,29 @@
+---
+import DetailCrumb from '@/components/DetailCrumb';
+import ProjectFoot from '@/components/ProjectFoot';
+import { ProfileCardView } from '@/components/EmbedViewer';
+import { detailTrail } from '@/lib/detailTrail';
+import { knownEwuCard } from '@/lib/profileCardView';
+import { parseViewTarget } from '@/lib/viewHref';
+
+const { href } = Astro.props as { href: string };
+const card = knownEwuCard(href);
+const target = parseViewTarget(href);
+---
+
+{card && target && (
+  <template data-prepared-ewu-view>
+    <div class="detail-pane">
+      <div class="wrap">
+        <div class="detail-nav">
+          <DetailCrumb items={detailTrail('Education', card.displayName ?? 'Eastern Washington University')} />
+          <a class="detail-open no-print" href={target.openHref} target="_blank" rel="noopener noreferrer">
+            Open <span class="nf" aria-hidden="true">󰏌</span>
+          </a>
+        </div>
+        <ProfileCardView target={target} card={card} loading={false} papers={card.papers} deferPoster />
+        <ProjectFoot />
+      </div>
+    </div>
+  </template>
+)}

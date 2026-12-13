@@ -11,12 +11,14 @@ import {
   formatStatCount,
   isEwuPreviewHost,
   isOwnGitHubProfile,
+  knownEwuCard,
   papersForUrl,
   type ProfileCard,
   type ProfilePaper,
   type ProfilePin,
 } from '@/lib/profileCardView';
 import { localPathForHref, parseViewTarget, type ViewTarget } from '@/lib/viewHref';
+import { setPreviewTabIcon } from '@/lib/previewTabIcon';
 import { resume } from '@/content/resume';
 import { useEffect, useState } from 'react';
 
@@ -56,7 +58,7 @@ export default function EmbedViewer() {
   }, []);
 
   useEffect(() => {
-    if (!target || target.embeddable) return;
+    if (!target || target.embeddable || knownEwuCard(target.openHref)) return;
 
     const href = target.openHref;
     let cancelled = false;
@@ -89,6 +91,14 @@ export default function EmbedViewer() {
     };
   }, [target?.embeddable, target?.openHref]);
 
+  const knownCard = target ? knownEwuCard(target.openHref) : null;
+  const favicon = knownCard?.favicon;
+  useEffect(() => {
+    if (!favicon) return;
+    setPreviewTabIcon(favicon);
+    return () => setPreviewTabIcon(null);
+  }, [favicon]);
+
   if (!target) {
     return (
       <div className="detail-pane">
@@ -99,7 +109,7 @@ export default function EmbedViewer() {
     );
   }
 
-  const previewData = preview.status === 'ready' ? preview.data : null;
+  const previewData = knownCard ?? (preview.status === 'ready' ? preview.data : null);
   const papers =
     previewData?.papers?.length
       ? previewData.papers
@@ -137,7 +147,7 @@ export default function EmbedViewer() {
           <ProfileCardView
             target={target}
             card={previewData}
-            loading={preview.status === 'loading'}
+            loading={!knownCard && preview.status === 'loading'}
             papers={papers}
           />
         )}
@@ -175,9 +185,11 @@ function paperHost(href: string): string {
 function PublishedPapers({
   papers,
   showSymposium,
+  deferPoster,
 }: {
   papers: ProfilePaper[];
   showSymposium: boolean;
+  deferPoster: boolean;
 }) {
   const author = resume.basics.name;
   return (
@@ -196,7 +208,7 @@ function PublishedPapers({
                 }
                 width={900}
                 height={600}
-                loading="eager"
+                loading={deferPoster ? 'lazy' : 'eager'}
                 decoding="async"
               />
             ) : null}
@@ -307,16 +319,18 @@ function PinnedRepos({ pins }: { pins: ProfilePin[] }) {
   );
 }
 
-function ProfileCardView({
+export function ProfileCardView({
   target,
   card,
   loading,
   papers,
+  deferPoster = false,
 }: {
   target: ViewTarget;
   card: ProfileCard | null;
   loading: boolean;
   papers: ProfilePaper[];
+  deferPoster?: boolean;
 }) {
   const network = card?.network || fallbackNetwork(target.openHref);
   const displayName = card?.displayName || card?.username || target.label;
@@ -411,6 +425,7 @@ function ProfileCardView({
         <PublishedPapers
           papers={papers}
           showSymposium={isEwuPreviewHost(target.openHref)}
+          deferPoster={deferPoster}
         />
       ) : (
         <>
