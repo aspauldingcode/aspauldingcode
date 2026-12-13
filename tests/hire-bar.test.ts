@@ -1,28 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { hireBarPin } from '@/lib/hireMeRuntime';
+import { navProgress } from '@/lib/hireMeRuntime';
 
-const wrap = { left: 120, width: 640 };
-
-describe('hire bar pin', () => {
-  it('keeps the overlay header on the centered wrap, not 100vw', () => {
-    expect(hireBarPin(wrap, { left: 0, width: 1280 }, true)).toEqual({
-      left: '120px',
-      width: '640px',
-    });
-    expect(hireBarPin(wrap, { left: 0, width: 1280 }, false)).toEqual({
-      left: '120px',
-      width: '640px',
-    });
+describe('navigation motion progress', () => {
+  it('uses the same pose when crossing a position in either direction', () => {
+    expect([0, 12, 24, 36, 48, 36, 24, 12, 0].map(y => navProgress(y, 48, false)))
+      .toEqual([0, .25, .5, .75, 1, .75, .5, .25, 0]);
   });
 
-  it('uses the home column only when the wrap is missing and this is not the overlay', () => {
-    expect(hireBarPin(null, { left: 16, width: 600 }, false)).toEqual({
-      left: '16px',
-      width: '600px',
-    });
-    expect(hireBarPin(null, { left: 16, width: 600 }, true)).toEqual({
-      left: '0px',
-      width: '100%',
-    });
+  it('clamps rubber-band overscroll and jumps past the hero', () => {
+    expect([-30, 0, 48, 200].map(y => navProgress(y, 48, false))).toEqual([0, 0, 1, 1]);
+  });
+
+  it('shows endpoints only when reduced motion is on', () => {
+    expect([0, 12, 47.75, 48, 200, 47, 0].map(y => navProgress(y, 48, true)))
+      .toEqual([0, 0, 0, 1, 1, 0, 0]);
   });
 });

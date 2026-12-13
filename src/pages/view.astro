@@ -16,7 +16,7 @@ const seo = {
 };
 ---
 
-<Base seo={seo} sheets={[workSheet]}>
+<Base header="detail" seo={seo} sheets={[workSheet]}>
   <SplitShell client:idle pathname="/view">
     <div data-direct-preview></div>
     <div data-direct-preview-fallback><EmbedViewer client:visible standalone /></div>

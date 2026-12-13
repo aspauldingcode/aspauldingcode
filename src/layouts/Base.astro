@@ -1,5 +1,6 @@
 ---
 import '@/styles/globals.css';
+import SiteHeader from '@/components/SiteHeader.astro';
 import {
   absoluteUrl,
   DEFAULT_OG_IMAGE,
@@ -14,9 +15,10 @@ interface Props {
   jsonLd?: object | object[];
   /** Extra stylesheets (work.css). Keep off `/` first load. */
   sheets?: string[];
+  header?: "home" | "detail";
 }
 
-const { seo, jsonLd, sheets = [] } = Astro.props;
+const { seo, jsonLd, sheets = [], header } = Astro.props;
 const title = seo.title.includes(SITE_NAME) ? seo.title : `${seo.title} / ${SITE_NAME}`;
 const canonical = absoluteUrl(seo.canonicalPath);
 const ogImage = absoluteUrl(seo.ogImage || DEFAULT_OG_IMAGE);
@@ -81,6 +83,7 @@ const keywords = seo.keywords?.join(', ');
     ) : null}
   </head>
   <body>
+    {header && <SiteHeader home={header === "home"} />}
     <slot />
   </body>
 </html>
