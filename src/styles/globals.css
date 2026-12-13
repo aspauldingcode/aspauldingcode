@@ -627,6 +627,11 @@ body.work-open > .site-header {
   }
 }
 
+/* A route return holds the current pose until scroll restoration is sampled. */
+body > [data-nav-return] :is(.site-header-row, .site-header-title, .site-header-action, .site-header-bg) {
+  animation: none !important;
+}
+
 @keyframes nav-travel {
   from { transform: translate3d(var(--hero-name-x), var(--hero-name-y), 0); }
   to { transform: translate3d(0, 0, 0); }

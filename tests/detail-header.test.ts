@@ -41,9 +41,9 @@ describe('persistent site header', () => {
   it('shows the pane before completing the navbar and cancels docking on close', () => {
     const router = src('scripts/work-route.ts');
     expect(router).toMatch(/capturePreviewDock\(\)[\s\S]+syncChrome\(slug[^\n]+true\);\s+dock\?\.\(\)/);
-    expect(router).toContain('if (!open) cancelPreviewDock()');
+    expect(router).toContain('if (homeShell && open !== wasOpen) cancelPreviewDock()');
     const runtime = src('lib/hireMeRuntime.ts');
-    expect(runtime).toContain("id: 'preview-dock'");
+    expect(runtime).toContain("held.play('preview-dock'");
     expect(runtime).toContain('if (motion.matches ||');
   });
 
@@ -58,8 +58,16 @@ describe('persistent site header', () => {
   it('pins the rendered pose while the animation switches timelines', () => {
     const nav = src('lib/hireMeRuntime.ts');
     expect(nav).toContain('new DOMMatrixReadOnly(rowTransform).m42');
-    expect(nav).toMatch(/setProperty\(property, from\)[\s\S]+animation\.currentTime = 0[\s\S]+requestAnimationFrame/);
+    expect(nav).toMatch(/setProperty\(property, from\)[\s\S]+animation\.currentTime = 0[\s\S]+animation\.startTime = startTime/);
     expect(nav).toContain('removeProperty(property)');
+  });
+
+  it('returns the homepage first, animates to restored scroll, and skips the Hire me jump', () => {
+    const router = src('scripts/work-route.ts');
+    expect(router).toMatch(/capturePreviewReturn\(\)[\s\S]+classList.toggle\('work-open', open\)[\s\S]+resume\?\.\(\)/);
+    expect(router).toContain('if (startedOnHome) closeToHome(false, false)');
+    expect(src('lib/hireMeRuntime.ts')).toMatch(/landingScroll = window.scrollY[\s\S]+held.play\('preview-return'/);
+    expect(src('styles/globals.css')).toMatch(/body > \[data-nav-return\][^{]+\{\s*animation: none !important;/);
   });
 
 });

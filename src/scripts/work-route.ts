@@ -1,6 +1,6 @@
 import { canPrefetch, enqueueImages, paneImageSrcs } from '@/lib/prefetchImages';
 import { CLOSE_WORK_EVENT } from '@/lib/hireIntent';
-import { cancelPreviewDock, capturePreviewDock, goToHireContact } from '@/lib/hireMeRuntime';
+import { cancelPreviewDock, capturePreviewDock, capturePreviewReturn, goToHireContact } from '@/lib/hireMeRuntime';
 import { VIEW_CLOSE_EVENT, VIEW_EVENT } from '@/lib/viewEvent';
 import { findPreviewTemplate, loadPreviewFrame, previewPaneIcon, unloadPreviewFrames } from '@/lib/preparedPreviewPane';
 import { viewQueryFromHref } from '@/lib/viewHref';
@@ -127,9 +127,13 @@ function hideReactSlot(hide: boolean) {
     });
 }
 
-function syncChrome(slug: string | null, open: boolean) {
+function syncChrome(slug: string | null, open: boolean, animateReturn = true) {
   const shell = document.querySelector('.split-shell');
   if (!(shell instanceof HTMLElement)) return;
+  const homeShell = shell.hasAttribute('data-home-shell');
+  const wasOpen = shell.hasAttribute('data-open');
+  const resume = homeShell && wasOpen && !open && animateReturn ? capturePreviewReturn() : undefined;
+  if (homeShell && open !== wasOpen) cancelPreviewDock();
   if (open) {
     shell.setAttribute('data-open', '');
     if (slug) shell.dataset.active = slug;
@@ -137,12 +141,11 @@ function syncChrome(slug: string | null, open: boolean) {
     shell.removeAttribute('data-open');
     delete shell.dataset.active;
   }
-  const homeShell = shell.hasAttribute('data-home-shell');
   if (homeShell) {
-    if (!open) cancelPreviewDock();
     document.documentElement.classList.toggle('work-open', open);
     document.body.classList.toggle('work-open', open);
   }
+  resume?.();
 
   const main = shell.querySelector('.split-main');
   const detail = shell.querySelector('.split-detail');
@@ -378,7 +381,7 @@ export function openPreparedView(href: string, push: boolean) {
   else void ensureSheet(workSheet).then(show);
 }
 
-function closeToHome(push: boolean) {
+function closeToHome(push: boolean, animateReturn = true) {
   ++navigation;
   if (viewMounted) window.dispatchEvent(new Event(VIEW_CLOSE_EVENT));
   const host = document.querySelector('[data-work-cache]');
@@ -393,7 +396,7 @@ function closeToHome(push: boolean) {
     }
   }
   hideReactSlot(false);
-  syncChrome(null, false);
+  syncChrome(null, false, animateReturn);
   if (homeTitle) document.title = homeTitle;
   setPreviewTabIcon(null);
   if (push) history.pushState({ [WORK_STATE]: '' }, '', '/');
@@ -539,7 +542,7 @@ export function bootWorkRoute() {
   if (initial) syncChrome(initial, true);
 
   window.addEventListener(CLOSE_WORK_EVENT, () => {
-    if (startedOnHome) closeToHome(false);
+    if (startedOnHome) closeToHome(false, false);
   });
   document.addEventListener('click', onClick);
   document.addEventListener('pointerdown', onIntent, { passive: true });

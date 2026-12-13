@@ -31,6 +31,7 @@ export function previewDockDuration(progress: number): number {
 
 type DockStart = () => void;
 let readPreviewDock: (() => DockStart | undefined) | undefined;
+let readPreviewReturn: (() => DockStart | undefined) | undefined;
 let clearPreviewDock: (() => void) | undefined;
 
 export function cancelPreviewDock() {
@@ -43,12 +44,80 @@ export function capturePreviewDock(): DockStart | undefined {
   return readPreviewDock?.();
 }
 
+export function capturePreviewReturn(): DockStart | undefined {
+  return readPreviewReturn?.();
+}
+
 const dockPoses = [
   ['.site-header-row', 'transform', 'translate3d(0px, 0px, 0px)'],
   ['.site-header-title', 'transform', 'scale(1)'],
   ['.site-header-action', 'transform', 'translate3d(var(--site-header-gap), -50%, 0)'],
   ['.site-header-bg', 'opacity', '1'],
 ] as const;
+
+type NavPose = {
+  element: HTMLElement;
+  property: 'opacity' | 'transform';
+  from: string;
+  docked: string;
+};
+
+function holdNavPose(poses: NavPose[], onClear?: () => void) {
+  cancelPreviewDock();
+  const animations: Animation[] = [];
+  let nextFrame = 0;
+  function write(up: boolean) {
+    for (const { element, property, from } of poses) {
+      if (up) element.style.setProperty(property, from);
+      else element.style.removeProperty(property);
+    }
+  }
+  const clear = () => {
+    cancelAnimationFrame(nextFrame);
+    write(false);
+    for (const animation of animations) animation.cancel();
+    onClear?.();
+  };
+  const finish = () => {
+    if (clearPreviewDock === clear) cancelPreviewDock();
+  };
+  const afterFrame = (callback: FrameRequestCallback) => {
+    nextFrame = requestAnimationFrame(callback);
+  };
+  function play(id: 'preview-dock' | 'preview-return', duration: number, target: string[], fadeHold = 0) {
+    poses.forEach(({ element, property, from }, i) => {
+      const frames: Keyframe[] = [{ [property]: from }, { [property]: target[i] }];
+      if (property === 'opacity' && fadeHold > 0) {
+        frames.splice(1, 0, { opacity: from, offset: fadeHold });
+      }
+      const animation = element.animate(frames, {
+        id,
+        duration,
+        easing: 'cubic-bezier(.2, .4, .25, 1)',
+        fill: 'both',
+      });
+      animation.pause();
+      animation.currentTime = 0;
+      animations.push(animation);
+    });
+    afterFrame(timestamp => {
+      // A busy frame can carry an older timestamp. Don't spend the motion
+      // budget before the browser has had a chance to show the held pose.
+      const startTime = Math.max(timestamp, performance.now());
+      for (const animation of animations) animation.startTime = startTime;
+      void Promise.all(animations.map(animation => animation.finished)).then(finish, () => {});
+    });
+  }
+  // Pin the visible pose even if the compositor releases the old timeline
+  // a frame before installing the new one.
+  write(true);
+  clearPreviewDock = clear;
+  return { write, finish, afterFrame, play };
+}
+
+function addLift(transform: string, lift: number) {
+  return lift ? 'translateY(' + lift + 'px)' + (transform === 'none' ? '' : ' ' + transform) : transform;
+}
 
 /** Fallback: one progress update per scroll frame, no geometry reads on scroll. */
 export function initHireMe() {
@@ -97,60 +166,80 @@ export function initHireMe() {
     resize();
   }
 
+  function snapshot(rowTransform?: string): NavPose[] {
+    return dockPoses.flatMap(([selector, property, docked]) => {
+      const element = header.querySelector<HTMLElement>(selector);
+      if (!element) return [];
+      const from = element === headerRow && rowTransform !== undefined
+        ? rowTransform
+        : getComputedStyle(element)[property];
+      return [{ element, property, from, docked }];
+    });
+  }
+
   readPreviewDock = () => {
     if (motion.matches || typeof header.animate !== 'function') return;
-    // The on-screen transform and scrollY can disagree at the end of a touch
-    // gesture. Use the pose that was rendered, not an inferred scroll fraction.
+    // A touch gesture can leave scrollY and the visible transform out of sync.
     const rowTransform = getComputedStyle(headerRow).transform;
     const travel = rowTransform === 'none' ? 0 : new DOMMatrixReadOnly(rowTransform).m42;
     if (travel < 0.25) return;
     const lift = header.getBoundingClientRect().top;
     const progress = 1 - navProgress(travel + lift, distance, false);
-    const duration = previewDockDuration(progress);
-
-    const poses = dockPoses.flatMap(([selector, property, to]) => {
-      const element = header.querySelector<HTMLElement>(selector);
-      if (!element) return [];
-      const value = element === headerRow ? rowTransform : getComputedStyle(element)[property];
-      const from = element === headerRow && lift
-        ? 'translateY(' + lift + 'px)' + (value === 'none' ? '' : ' ' + value)
-        : value;
-      return [{ element, property, to, from }];
-    });
+    const poses = snapshot(addLift(rowTransform, lift));
     return () => {
-      cancelPreviewDock();
-      // The pane is already visible. Hold the old pose even if WebKit drops
-      // the scroll timeline one commit before the time-based animation starts.
-      const animations = poses.map(({ element, property, from, to }) => {
-        element.style.setProperty(property, from);
-        const frames: Keyframe[] = [{ [property]: from }, { [property]: to }];
-        if (property === 'opacity' && progress < 0.75) {
-          frames.splice(1, 0, { opacity: from, offset: (0.75 - progress) / (1 - progress) });
-        }
-        const animation = element.animate(frames, {
-          id: 'preview-dock',
-          duration,
-          easing: 'cubic-bezier(.2, .4, .25, 1)',
-          fill: 'both',
-        });
-        animation.pause();
-        animation.currentTime = 0;
-        return animation;
-      });
+      const held = holdNavPose(poses);
+      const fadeHold = progress < 0.75 ? (0.75 - progress) / (1 - progress) : 0;
+      held.play('preview-dock', previewDockDuration(progress), poses.map(pose => pose.docked), fadeHold);
+    };
+  };
 
-      const start = requestAnimationFrame(timestamp => {
-        // Start all properties on the same document-timeline sample.
-        for (const animation of animations) animation.startTime = timestamp;
-        void Promise.all(animations.map(animation => animation.finished)).then(() => {
-          if (clearPreviewDock === clear) cancelPreviewDock();
-        }, () => {});
+  readPreviewReturn = () => {
+    if (motion.matches || typeof header.animate !== 'function') return;
+    const poses = snapshot();
+    const origin = header.getBoundingClientRect().top;
+    const initial = headerRow.getBoundingClientRect();
+    const initialRow = poses.find(pose => pose.element === headerRow)?.from ?? 'none';
+    const alignOrigin = () => {
+      const delta = origin - header.getBoundingClientRect().top;
+      for (const pose of poses) {
+        if (pose.element === headerRow) pose.from = addLift(initialRow, delta);
+      }
+    };
+
+    return () => {
+      alignOrigin();
+      let onScroll: (() => void) | undefined;
+      const held = holdNavPose(poses, () => {
+        header.removeAttribute('data-nav-return');
+        if (onScroll) window.removeEventListener('scroll', onScroll);
       });
-      const clear = () => {
-        cancelAnimationFrame(start);
-        for (const { element, property } of poses) element.style.removeProperty(property);
-        for (const animation of animations) animation.cancel();
-      };
-      clearPreviewDock = clear;
+      // Old timeline must not outrank the held inline pose on the first home
+      // frame. Wait for the browser's history scroll restoration before sampling.
+      header.setAttribute('data-nav-return', '');
+      held.afterFrame(() => {
+        const landingScroll = window.scrollY;
+        last = navProgress(landingScroll, distance, false);
+        header.style.setProperty('--nav-scroll', String(last));
+        alignOrigin();
+
+        // With the native timeline suspended, the ordinary CSS fallback
+        // resolves the exact home pose at this scroll offset. No intervening paint.
+        held.write(false);
+        const destination = headerRow.getBoundingClientRect();
+        const targets = poses.map(({ element, property }) => getComputedStyle(element)[property]);
+        held.write(true);
+        const remaining = Math.max(Math.abs(destination.top - initial.top), Math.abs(destination.left - initial.left));
+        if (remaining < 0.25) {
+          held.finish();
+          return;
+        }
+        onScroll = () => {
+          if (Math.abs(window.scrollY - landingScroll) > 1) held.finish();
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        const duration = previewDockDuration(1 - navProgress(Math.abs(destination.top - initial.top), distance, false));
+        held.play('preview-return', duration || 110, targets);
+      });
     };
   };
 
