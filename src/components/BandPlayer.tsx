@@ -2,6 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import type { MusicTrack } from '@/content/types';
 import type { PreviewMixer, PreviewState } from '@/lib/previewMixer';
 
+function mobilePlaybackSession() {
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (!session) return;
+  const previous = session.type;
+  // Keep the media playback category previously provided by the native audio element.
+  try { session.type = 'playback'; } catch { return; }
+  return () => { if (session.type === 'playback') session.type = previous; };
+}
+
 const initial: PreviewState = {
   index: 0, phase: 'idle', loading: false, cover: null, unavailable: [], error: '',
 };
@@ -9,7 +18,7 @@ const initial: PreviewState = {
 export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
   const [playback, setPlayback] = useState(initial);
   const seek = useRef<HTMLInputElement>(null);
-  const runtime = useRef<{ audio: AudioContext; mixer: Promise<PreviewMixer> } | null>(null);
+  const runtime = useRef<{ audio: AudioContext; mixer: Promise<PreviewMixer>; restoreSession?: () => void } | null>(null);
 
   useEffect(() => () => {
     const live = runtime.current;
@@ -17,6 +26,7 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
     if (!live) return;
     void live.mixer.then((mixer) => mixer.close()).catch(() => undefined);
     void live.audio.close().catch(() => undefined);
+    live.restoreSession?.();
   }, [catalog]);
 
   function run(action: (mixer: PreviewMixer) => void | Promise<void>) {
@@ -34,7 +44,7 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
             if (!range.matches(':active')) range.value = String(time);
           });
         });
-        runtime.current = live = { audio, mixer };
+        runtime.current = live = { audio, mixer, restoreSession: mobilePlaybackSession() };
         setPlayback((state) => ({ ...state, phase: 'loading', loading: true }));
       }
       const selected = live;
