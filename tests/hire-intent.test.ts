@@ -33,7 +33,7 @@ describe('hire intent', () => {
     const hireMe = readFileSync(path.join(root, 'src/scripts/hire-me.ts'), 'utf8');
     expect(hireMe).toContain('a.hire-me');
     const home = readFileSync(path.join(root, 'src/components/HomePage.astro'), 'utf8');
-    expect(home).toContain('client:idle');
+    expect(home).toMatch(/<ContactForm\s+client:visible\b/);
     expect(home).toContain('initialHiring');
   });
 
