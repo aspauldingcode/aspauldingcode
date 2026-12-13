@@ -32,6 +32,7 @@
     "@fontsource/ibm-plex-sans": "^5.2.8",
     "astro": "^5.16.6",
     "gray-matter": "^4.0.3",
+    "hls.js": "^1.6.17",
     "linkpeek": "^2.1.2",
     "marked": "^16.4.2",
     "obscenity": "^0.4.6",
