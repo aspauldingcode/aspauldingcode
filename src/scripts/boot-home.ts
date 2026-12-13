@@ -1,6 +1,7 @@
 import { bootContributionGraph } from '@/scripts/contribution-graph';
 import { bootHireMe } from '@/scripts/hire-me';
 import { bootImageWarm } from '@/scripts/image-warm';
+import { workDocuments } from '@/lib/workDocuments';
 
 type WarmProject = { slug: string; images: string[] };
 
@@ -51,6 +52,7 @@ function bootWorkRouteLazy() {
     void import('@/scripts/work-route').then((m) => {
       document.removeEventListener('pointerover', onIntent);
       document.removeEventListener('pointerdown', onIntent);
+      document.removeEventListener('focusin', onIntent);
       document.removeEventListener('click', onClick, true);
       m.bootWorkRoute();
       if (queued?.kind === 'work') m.openPreparedWork(queued.slug, true);
@@ -63,7 +65,7 @@ function bootWorkRouteLazy() {
     const work = target.closest('a[href^="/work/"]');
     if (work instanceof HTMLAnchorElement) {
       const slug = workSlugFromAnchor(work);
-      if (slug) void fetch(`/work/${slug}`);
+      if (slug) workDocuments.start(slug);
       load();
       return;
     }
@@ -82,7 +84,7 @@ function bootWorkRouteLazy() {
       if (!slug) return;
       event.preventDefault();
       queued = { kind: 'work', slug };
-      void fetch(`/work/${slug}`);
+      workDocuments.start(slug);
       load();
       return;
     }
@@ -95,6 +97,7 @@ function bootWorkRouteLazy() {
   };
   document.addEventListener('pointerover', onIntent, { passive: true });
   document.addEventListener('pointerdown', onIntent, { passive: true });
+  document.addEventListener('focusin', onIntent, { passive: true });
   document.addEventListener('click', onClick, true);
   idle(load);
 }

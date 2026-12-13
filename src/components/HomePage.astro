@@ -17,7 +17,7 @@ import { portfolioPreviewLinks } from '@/lib/preparedPreviews';
 const home = homeModel();
 const warmProjects = getProjects().map((p) => ({
   slug: p.slug,
-  images: p.images,
+  images: p.images.slice(0, 1),
 }));
 ---
 
