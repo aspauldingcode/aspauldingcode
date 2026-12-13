@@ -6,9 +6,8 @@ export function homeSectionScrollTarget(): 'window' | 'main' {
 }
 
 function chromeOffset(): number {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue('--hire-chrome');
-  const n = parseFloat(raw);
-  return Number.isFinite(n) && n > 0 ? n + 8 : 16;
+  const chrome = document.querySelector<HTMLElement>('[data-site-header]');
+  return chrome ? chrome.offsetHeight + 8 : 16;
 }
 
 /** Scroll to a home-section id inside the split main column (or the window). */

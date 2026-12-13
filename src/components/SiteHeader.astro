@@ -1,0 +1,23 @@
+---
+import { resume } from '@/content/resume';
+import { HIRE_HREF } from '@/lib/hireIntent';
+
+interface Props { home: boolean }
+const { home } = Astro.props;
+const name = resume.basics.name;
+const Title = home ? 'h1' : 'div';
+---
+
+<nav class="site-header" data-site-header data-home-nav={home || undefined} aria-label="Portfolio">
+  <div class="site-header-bg" aria-hidden="true"></div>
+  <div class="site-header-row">
+    <div class="site-header-pair">
+      <Title class="site-header-title">
+        <a href="/" aria-label={'Back to ' + name}>{name}</a>
+      </Title>
+      <div class="site-header-action no-print">
+        <a class="hire-me" href={HIRE_HREF}>Hire me</a>
+      </div>
+    </div>
+  </div>
+</nav>

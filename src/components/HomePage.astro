@@ -4,13 +4,10 @@ import ContactForm from '@/components/ContactForm';
 import ContributionGraphPanel from '@/components/ContributionGraphPanel.astro';
 import GitHubStats from '@/components/GitHubStats';
 import PreparedPreviews from '@/components/PreparedPreviews.astro';
-import HireBar from '@/components/HireBar.astro';
-import DetailHeader from '@/components/DetailHeader';
 import PrintButton from '@/components/PrintButton';
 import Section from '@/components/Section';
 import SiteFooter from '@/components/SiteFooter';
 import { getProjects } from '@/content/projects';
-import { HIRE_HREF } from '@/lib/hireIntent';
 import { homeModel } from '@/lib/homeData';
 import { portfolioPreviewLinks } from '@/lib/preparedPreviews';
 
@@ -34,10 +31,7 @@ const warmProjects = getProjects().map((p) => ({
       decoding="async"
     />
     <div class="hero-text">
-      <div class="hero-name">
-        <h1 class="hero-title">{home.name}</h1>
-        <a class="hire-me" href={HIRE_HREF} data-hero-hire>Hire me</a>
-      </div>
+      {showHomeChrome && <div class="hero-name-slot" data-nav-hero aria-hidden="true"></div>}
       {home.label ? <p class="role">{home.label}</p> : null}
       {home.summary ? <p class="about">{home.summary}</p> : null}
       <p class="hero-actions">
@@ -220,8 +214,6 @@ const warmProjects = getProjects().map((p) => ({
   <SiteFooter />
 </div>
 
-{showHomeChrome && <HireBar name={home.name} />}
-<template data-detail-header><DetailHeader /></template>
 <PreparedPreviews links={portfolioPreviewLinks(home)} />
 
 <script

@@ -89,20 +89,14 @@ function ensureShell(): HTMLElement | null {
   const cache = document.createElement('div');
   cache.className = 'split-detail-slot';
   cache.setAttribute('data-work-cache', '');
-  const header = document.querySelector<HTMLTemplateElement>('template[data-detail-header]');
-  if (header) detail.append(header.content.cloneNode(true));
   detail.append(cache);
   const kids = [...document.body.childNodes];
   document.body.insertBefore(shell, document.body.firstChild);
   shell.append(main, detail);
   for (const node of kids) {
     if (node.nodeName === 'ASTRO-DEV-TOOLBAR') continue;
-    if (
-      node instanceof Element &&
-      node.matches('[data-hire-host], [data-hire-fly], .hire-bar-host, .hire-group-fly')
-    ) {
-      continue;
-    }
+    // The actual title and Hire me link stay above both scrollports.
+    if (node instanceof Element && node.hasAttribute('data-site-header')) continue;
     main.append(node);
   }
   return shell;

@@ -3,7 +3,7 @@ import { goToHireContact, initHireMe } from '@/lib/hireMeRuntime';
 import { scheduleScrollToHomeSection } from '@/lib/scrollHomeSection';
 
 function isHireLink(anchor: HTMLAnchorElement): boolean {
-  if (anchor.matches('[data-hero-hire], [data-dest-hire], a.hire-me')) return true;
+  if (anchor.matches('a.hire-me')) return true;
   try {
     const u = new URL(anchor.href, window.location.href);
     return u.searchParams.get('hire') === '1' && u.hash === '#contact';
@@ -34,12 +34,5 @@ export function bootHireMe() {
     scheduleScrollToHomeSection('contact');
   }
 
-  const heroHire = document.querySelector<HTMLElement>('[data-hero-hire]');
-  const host = document.querySelector<HTMLElement>('[data-hire-host]');
-  const destLead = host?.querySelector<HTMLElement>('.hire-bar-lead');
-  const destHire = host?.querySelector<HTMLElement>('[data-dest-hire]');
-  const fly = document.querySelector<HTMLElement>('[data-hire-fly]');
-  if (!heroHire || !host || !destLead || !destHire || !fly) return;
-
-  initHireMe({ host, destLead, destHire, heroHire, fly });
+  initHireMe();
 }

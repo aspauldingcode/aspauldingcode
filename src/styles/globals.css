@@ -33,6 +33,18 @@
 }
 
 :root {
+  scrollbar-gutter: stable both-edges;
+  --site-width: 40rem;
+  --site-header-height: 3rem;
+  --site-header-gutter: 1rem;
+  --home-top: 3.25rem;
+  --hero-avatar: 5.5rem;
+  --hero-gap: 1.25rem;
+  --hero-title-size: clamp(2.1rem, 5.5vw, 2.85rem);
+  --hero-title-height: calc(var(--hero-title-size) * 1.1);
+  --hero-name-x: 0px;
+  --hero-name-top: calc(var(--home-top) + var(--hero-avatar) + var(--hero-gap));
+  --hero-name-y: calc(var(--hero-name-top) + (var(--hero-title-height) - var(--site-header-height)) / 2);
   --bg: #f4f2ec;
   --fg: #1a1a18;
   --muted: #5c5a54;
@@ -125,6 +137,7 @@ body {
 }
 
 .split-shell[data-home-shell][data-open] > .split-detail {
+  top: var(--site-header-height);
   display: block;
   visibility: visible;
   pointer-events: auto;
@@ -442,67 +455,56 @@ img {
 }
 
 .wrap {
-  width: min(40rem, 100%);
-  max-width: min(40rem, 100%);
+  width: min(var(--site-width), 100%);
+  max-width: min(var(--site-width), 100%);
   margin: 0 auto;
   /* Horizontal inset matches home; padding (not width-shrink) so detail panes
      keep gutters when the column is 100vw on mobile. */
-  padding: 3.25rem 1rem 4rem;
+  padding: var(--home-top) var(--site-header-gutter) 4rem;
   overflow-x: clip;
   box-sizing: border-box;
 }
 
 .hero {
   display: grid;
-  gap: 1.25rem;
+  gap: var(--hero-gap);
   margin-bottom: 0.25rem;
 }
 
 @media (min-width: 560px) {
+  :root {
+    --hero-gap: 1.5rem;
+    --hero-name-top: var(--home-top);
+    --hero-name-x: calc(var(--hero-avatar) + var(--hero-gap));
+  }
+
   .hero {
     grid-template-columns: auto 1fr;
     align-items: start;
-    gap: 1.5rem;
   }
 }
 
 .avatar {
-  width: 5.5rem;
-  height: 5.5rem;
+  width: var(--hero-avatar);
+  height: var(--hero-avatar);
   border-radius: var(--radius);
   object-fit: cover;
   border: 1px solid var(--line);
   background: var(--accent-soft);
 }
 
-.hero-name {
-  display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 0.65rem 0.8rem;
-  margin: 0 0 0.45rem;
+/* Space for the single, body-level title at its expanded position. */
+.hero-name-slot {
+  height: var(--hero-title-height);
+  font-size: var(--hero-title-size);
+  margin-bottom: 0.45rem;
 }
 
-.hero h1,
-.hero-title {
-  font-size: clamp(2.1rem, 5.5vw, 2.85rem);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  margin: 0;
+@media (max-width: 359px) {
+  :root { --hero-title-size: 1.8rem; }
 }
 
-.hero-name.is-group-hidden,
-.hire-bar-lead.is-group-hidden {
-  visibility: hidden;
-  pointer-events: none;
-}
-
-a.hire-me,
-a.hire-me:hover,
-a.hire-me:focus-visible,
-.hire-bar .hire-me,
-.hire-group-fly .hire-me {
+a.hire-me {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
@@ -519,137 +521,123 @@ a.hire-me:focus-visible,
   white-space: nowrap;
 }
 
-a.hire-me:hover,
-a.hire-me:focus-visible {
-  filter: brightness(1.12);
-}
+a.hire-me:hover, a.hire-me:focus-visible { filter: brightness(1.12); }
 
-.hire-bar-host {
+.site-header {
+  --nav-title-size: 1.05rem;
+  --nav-title-scale: 2;
+  --nav-expand: 0;
   position: fixed;
-  top: 0;
-  bottom: auto;
-  left: 0;
-  width: 100%;
-  height: auto;
+  inset: 0 0 auto;
+  height: var(--site-header-height);
   z-index: 50;
   pointer-events: none;
-  contain: style;
 }
 
-.hire-bar {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: center;
-  column-gap: 1rem;
-  row-gap: 0.35rem;
-  margin: 0;
-  padding: 0.55rem 1rem;
+@supports (transform: scale(calc(10px / 5px))) {
+  .site-header { --nav-title-scale: calc(var(--hero-title-size) / var(--nav-title-size)); }
+}
+
+/* On older engines without scripting, the same links stay in the hero. */
+.site-header[data-home-nav] {
+  --nav-expand: calc(1 - var(--nav-scroll, 0));
+  position: absolute;
+}
+
+.site-header[data-nav-ready], body.work-open > .site-header {
+  position: fixed;
+}
+
+body.work-open > .site-header { --nav-expand: 0; }
+
+.site-header-bg {
+  position: absolute;
+  inset: 0;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
-  color: inherit;
-  visibility: hidden;
-  pointer-events: none;
-  contain: layout;
+  opacity: clamp(0, 1 - 4 * var(--nav-expand), 1);
 }
 
-.hire-bar-host.is-on {
-  pointer-events: none;
+.site-header-row {
+  display: flex;
+  align-items: center;
+  width: min(var(--site-width), 100%);
+  height: 100%;
+  margin-inline: auto;
+  padding-inline: var(--site-header-gutter);
+  transform: translate3d(calc(var(--nav-expand) * var(--hero-name-x)), calc(var(--nav-expand) * var(--hero-name-y)), 0);
 }
 
-.hire-bar-host.is-on .hire-bar {
-  visibility: visible;
+/* Both live links share the title's left edge. The button never scales. */
+.site-header-pair { position: relative; }
+.site-header-title {
+  margin: 0;
+  font-size: var(--nav-title-size);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  transform-origin: left center;
+  transform: scale(calc(1 + (var(--nav-title-scale) - 1) * var(--nav-expand)));
+}
+
+.site-header-title > a {
+  display: block;
+  color: var(--fg);
+  white-space: nowrap;
+  text-decoration: none;
   pointer-events: auto;
 }
 
-.hire-bar-host:not(.is-on) .hire-bar-copy {
-  visibility: hidden;
-}
+.site-header-title > a:is(:hover, :focus-visible) { color: var(--accent); }
 
-.hire-group-fly {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 80;
-  margin: 0;
-  pointer-events: none;
-  visibility: hidden;
-  contain: layout style;
-}
-
-.hire-group-fly.is-live {
-  visibility: visible;
-}
-
-.hire-group-fly-name,
-.hire-group-fly .hire-me {
+.site-header-action {
   position: absolute;
-  left: 0;
-  top: 0;
-  transform-origin: 0 0;
-}
-
-.hire-group-fly-name {
-  font-size: clamp(2.1rem, 5.5vw, 2.85rem);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  margin: 0;
-  color: var(--fg);
-  white-space: nowrap;
-}
-
-.hire-bar-lead {
+  top: 50%;
+  left: 100%;
+  width: 100%;
   display: flex;
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 0.65rem 0.8rem;
-  flex: 0 0 auto;
+  transform: translate3d(calc(0.8rem + (var(--nav-title-scale) - 1) * var(--nav-expand) * 100%), -50%, 0);
 }
 
-.hire-bar-name {
-  flex: 0 0 auto;
-  white-space: nowrap;
-  font-weight: 600;
-  font-size: 1.05rem;
-  letter-spacing: -0.03em;
-  line-height: 1.25;
-  color: var(--fg);
-  text-decoration: none;
+.site-header-action .hire-me {
+  min-height: 2rem;
+  pointer-events: auto;
 }
 
-.hire-bar-name:hover,
-.hire-bar-name:focus-visible {
-  color: var(--accent);
-}
-
-.hire-bar .hire-me {
-  flex: 0 0 auto;
-}
-
-.hire-bar-copy {
-  min-width: 0;
-  margin: 0;
-  font-size: 0.82rem;
-  font-weight: 400;
-  line-height: 1.35;
-  letter-spacing: 0;
-  text-transform: none;
-  text-align: center;
-  color: var(--fg);
-}
-
-.hire-bar.is-stack {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.hire-bar.is-stack .hire-bar-copy {
-  text-align: left;
-}
-
-@media (min-width: 64rem) {
-  .hire-bar {
-    padding-inline: 1.25rem;
+/* Explicit transform endpoints let eligible engines sample motion on their
+   compositor thread. Older engines drive the same poses on scroll. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll(root block)) and (animation-range: 0px 50px) and (transform: scale(calc(10px / 5px))) {
+    .site-header[data-home-nav] { position: fixed; }
+    body:not(.work-open) > .site-header[data-home-nav] :is(.site-header-row, .site-header-title, .site-header-action, .site-header-bg) {
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root block);
+      animation-range: 0px var(--hero-name-y);
+    }
+    body:not(.work-open) > [data-home-nav] .site-header-row { animation-name: nav-travel; }
+    body:not(.work-open) > [data-home-nav] .site-header-title { animation-name: nav-size; }
+    body:not(.work-open) > [data-home-nav] .site-header-action { animation-name: nav-action; }
+    body:not(.work-open) > [data-home-nav] .site-header-bg { animation-name: nav-background; }
   }
+}
+
+@keyframes nav-travel {
+  from { transform: translate3d(var(--hero-name-x), var(--hero-name-y), 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+@keyframes nav-size {
+  from { transform: scale(var(--nav-title-scale)); }
+  to { transform: scale(1); }
+}
+@keyframes nav-action {
+  from { transform: translate3d(calc(0.8rem + (var(--nav-title-scale) - 1) * 100%), -50%, 0); }
+  to { transform: translate3d(0.8rem, -50%, 0); }
+}
+@keyframes nav-background {
+  0%, 75% { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .hero-actions {
@@ -1474,16 +1462,31 @@ a.hire-me:focus-visible {
   .no-print,
   .crumb,
   .split-main,
-  .hire-bar-host,
-  .hire-group-fly,
+  .site-header:not([data-home-nav]),
   .footer.site-chrome-foot,
   .project-home {
     display: none !important;
   }
 
+  .site-header[data-home-nav] {
+    position: static;
+    height: auto;
+    margin-bottom: 0.25rem;
+  }
+
+  .site-header[data-home-nav] :is(.site-header-row, .site-header-title) {
+    animation: none !important;
+    transform: none;
+    padding: 0;
+  }
+
+  .site-header-bg,
+  .hero-name-slot { display: none; }
+
   .split-shell,
   .split-detail {
     display: block !important;
+    margin-top: 0 !important;
     width: 100% !important;
     height: auto !important;
     max-height: none !important;

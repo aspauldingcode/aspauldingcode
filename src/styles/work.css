@@ -32,46 +32,13 @@
   }
 }
 
-/* One in-flow header on every detail route, with or without JavaScript. */
-.detail-header {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  flex: 0 0 auto;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
+/* The body-level navbar stays outside all pane scrollports. */
+.split-shell:not([data-home-shell]) {
+  margin-top: var(--site-header-height);
 }
 
-.detail-header-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  box-sizing: border-box;
-  width: min(40rem, 100%);
-  margin-inline: auto;
-  padding: 0.5rem 1rem;
-}
-
-.detail-header .hire-me {
-  min-height: 2rem;
-}
-
-@media (min-width: 64rem) {
-  .detail-header-row {
-    padding-inline: 1.25rem;
-  }
-}
-
-/* Slot stacking is local: neither gallery/player buttons nor parked panes
-   can take taps above the sticky nav. */
 .split-shell[data-open] .split-detail > .split-detail-slot {
   isolation: isolate;
-}
-
-/* Switch chrome in the same paint as the pane, without animating its height. */
-body.work-open > :is([data-hire-host], [data-hire-fly]) {
-  display: none;
 }
 
 /* Narrow: same 0fr↔1fr column lerp as desktop. Home stays a track so it
@@ -90,8 +57,8 @@ body.work-open > :is([data-hire-host], [data-hire-fly]) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
     grid-template-rows: minmax(0, 1fr) auto;
     width: 100%;
-    height: 100dvh;
-    max-height: 100dvh;
+    height: calc(100dvh - var(--site-header-height));
+    max-height: calc(100dvh - var(--site-header-height));
     overflow: hidden;
     transition: grid-template-columns 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -201,8 +168,8 @@ body.work-open > :is([data-hire-host], [data-hire-fly]) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
     width: 100%;
-    height: 100dvh;
-    max-height: 100dvh;
+    height: calc(100dvh - var(--site-header-height));
+    max-height: calc(100dvh - var(--site-header-height));
     transition: grid-template-columns 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   }
 

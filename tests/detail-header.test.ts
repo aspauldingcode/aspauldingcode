@@ -1,38 +1,38 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-const src = (name: string) => readFileSync(new URL(`../src/${name}`, import.meta.url), 'utf8');
+const src = (name: string) => readFileSync(new URL('../src/' + name, import.meta.url), 'utf8');
 
-describe('detail header', () => {
-  it('shares an in-flow name and Hire me header between the overlay and direct routes', () => {
-    expect(src('components/HomePage.astro')).toContain('<template data-detail-header><DetailHeader /></template>');
-    expect(src('components/SplitShell.tsx')).toContain('<DetailHeader />');
-    expect(src('scripts/work-route.ts')).toMatch(/data-detail-header[^\n]+\n[^\n]+cloneNode\(true\)[^\n]+\n\s+detail.append\(cache\)/);
-    const header = src('components/DetailHeader.tsx');
-    expect(header).toContain('href="/"');
-    expect(header).toContain('href={HIRE_HREF}>Hire me');
-  });
-
-  it('keeps one in-flow detail navbar at every width and no floating navbar in fragments', () => {
-    const css = src('styles/work.css');
-    expect(css).toMatch(/^\.detail-header \{\s*position: sticky;\s*top: 0;/m);
-    expect(css).not.toContain('--hire-chrome');
-    expect(css).toContain('body.work-open > :is([data-hire-host], [data-hire-fly])');
+describe('persistent site header', () => {
+  it('renders the same chrome once at the document root on home, projects, and external previews', () => {
+    expect(src('layouts/Base.astro')).toMatch(/<body>\s*\{header && <SiteHeader /);
+    expect(src('pages/index.astro')).toContain('header="home"');
+    expect(src('pages/work/[slug].astro')).toContain('header="detail"');
+    expect(src('pages/view.astro')).toContain('header="detail"');
+    expect(src('components/SplitShell.tsx')).not.toContain('Header');
+    expect(src('components/HomePage.astro')).not.toContain('<SiteHeader');
     expect(src('pages/home-fragment.astro')).toContain('<HomePage showHomeChrome={false} />');
-    expect(src('components/HomePage.astro')).toContain('showHomeChrome && <HireBar');
+    expect(src('scripts/work-route.ts')).toContain("node.hasAttribute('data-site-header')");
+    const nav = src('components/SiteHeader.astro');
+    expect(nav.match(/class="hire-me"/g)).toHaveLength(1);
+    expect(nav.match(/href="\/"/g)).toHaveLength(1);
   });
 
-  it('does not fade out the only title during fast docking', () => {
+  it('uses one static offset for the nav and the scrollport', () => {
     const css = src('styles/globals.css');
-    const bar = css.match(/^\.hire-bar \{[^}]+\}/m)?.[0];
-    expect(bar).toContain('visibility: hidden');
-    expect(bar).not.toMatch(/transition|opacity/);
+    expect(css).toContain('top: var(--site-header-height)');
+    expect(css).toContain('height: var(--site-header-height)');
+    expect(css).toMatch(/body\.work-open > \.site-header \{ --nav-expand: 0; \}/);
+    expect(src('styles/work.css')).toContain('height: calc(100dvh - var(--site-header-height))');
   });
 
-  it('keeps positioned gallery controls in a stacking context below the navbar', () => {
-    const css = src('styles/work.css');
-    expect(css).toMatch(/\.detail-header \{[^}]*position: sticky;[^}]*z-index: [1-9]\d*;/);
-    expect(css).toMatch(/\.split-shell\[data-open\] \.split-detail > \.split-detail-slot \{\s*isolation: isolate;\s*\}/);
+  it('animates transforms but never hides the title or the button', () => {
+    const css = src('styles/globals.css');
+    expect(css).toContain('animation-timeline: scroll(root block)');
+    expect(css).toMatch(/@keyframes nav-size \{[^}]+transform: scale/);
+    expect(css).toMatch(/@keyframes nav-action \{[^}]+transform: translate3d/);
+    expect(css).not.toContain('hire-group-fly');
+    expect(css).not.toContain('is-group-hidden');
+    expect(src('styles/work.css')).toMatch(/\.split-shell\[data-open\] \.split-detail > \.split-detail-slot \{\s*isolation: isolate;\s*\}/);
   });
-
 });

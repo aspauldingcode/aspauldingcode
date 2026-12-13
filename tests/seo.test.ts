@@ -74,17 +74,11 @@ describe('SEO', () => {
     expect(view).toContain('EmbedViewer');
   });
 
-  it('keeps hire-bar ARIA valid and names the graph link', () => {
-    const hire = readFileSync(path.join(root, 'src/components/HireBar.astro'), 'utf8');
-    expect(hire).not.toMatch(/aria-hidden(?!="true")/);
-    const runtime = readFileSync(path.join(root, 'src/lib/hireMeRuntime.ts'), 'utf8');
-    expect(runtime).toContain("removeAttribute('aria-hidden')");
-    expect(runtime).not.toMatch(/setAttribute\('aria-hidden'[^)]*'false'/);
-    expect(runtime).toContain('data-home-shell');
-    expect(runtime).toContain("classList.contains('work-open')");
-    const route = readFileSync(path.join(root, 'src/scripts/work-route.ts'), 'utf8');
-    expect(route).toContain('[data-hire-host]');
-    expect(route).toContain('[data-hire-fly]');
+  it('names the site navigation and the graph link', () => {
+    const nav = readFileSync(path.join(root, 'src/components/SiteHeader.astro'), 'utf8');
+    expect(nav).toContain('aria-label="Portfolio"');
+    expect(nav).not.toMatch(/aria-hidden(?!="true")/);
+    expect(nav).toContain("const Title = home ? 'h1' : 'div'");
     const graph = readFileSync(
       path.join(root, 'src/components/ContributionGraphPanel.astro'),
       'utf8'
