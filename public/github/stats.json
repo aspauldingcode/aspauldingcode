@@ -1,6 +1,6 @@
 {
   "login": "aspauldingcode",
-  "generatedAt": "2026-12-13T08:13:01.135Z",
+  "generatedAt": "2026-12-13T21:18:57.362Z",
   "fromYear": 2023,
   "attributionOrgs": [
     "Wawona"
@@ -9,13 +9,13 @@
     "wawona/agent-device"
   ],
   "metrics": {
-    "commits": 5992,
-    "contributions": 7070,
-    "pullRequests": 80,
+    "commits": 6028,
+    "contributions": 7114,
+    "pullRequests": 88,
     "issues": 848,
     "reviews": 17,
     "repositories": 97,
-    "stars": 805,
+    "stars": 806,
     "forks": 54,
     "followers": 78
   },
@@ -34,7 +34,7 @@
     {
       "name": "Rust",
       "size": 19503479,
-      "percent": 27.5,
+      "percent": 27.4,
       "color": "#dea584"
     },
     {
@@ -51,7 +51,7 @@
     },
     {
       "name": "JavaScript",
-      "size": 4332151,
+      "size": 4332187,
       "percent": 6.1,
       "color": "#f1e05a"
     },
@@ -75,7 +75,7 @@
     },
     {
       "name": "Other",
-      "size": 3200283,
+      "size": 3232803,
       "percent": 4.5,
       "color": "#8b949e"
     }
