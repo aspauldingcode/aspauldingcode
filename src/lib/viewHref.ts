@@ -85,6 +85,18 @@ export function localPathForHref(href: string, pageOrigin?: string): string | nu
   }
 }
 
+/** Only the known university home card is static; other EWU paths keep their URL semantics. */
+export function isEwuHomePreview(href: string): boolean {
+  try {
+    const url = new URL(href);
+    return url.protocol === 'https:' && hostKey(url.hostname) === 'ewu.edu' &&
+      !url.port && !url.username && !url.password &&
+      url.pathname === '/' && !url.search && !url.hash;
+  } catch {
+    return false;
+  }
+}
+
 /** True when we never attempt an iframe for this URL. */
 export function isPreviewOnlyUrl(href: string): boolean {
   try {
