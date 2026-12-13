@@ -99,14 +99,20 @@
       "institution": "Eastern Washington University",
       "url": "https://www.ewu.edu/",
       "area": "Computer Science",
-      "studyType": "Bachelor of Science (expected 2027)",
+      "studyType": "Bachelor of Science (expected May 2028)",
       "startDate": "2022-01-01",
-      "endDate": "2027-05-01",
+      "endDate": "2028-05-01",
       "score": "3.77",
       "courses": []
     }
   ],
   "awards": [
+    {
+      "title": "Third place (upperclass), Gonzaga Hackathon: Ascii Rooms (mobile AR)",
+      "date": "2026-11-07",
+      "awarder": "Gonzaga University",
+      "summary": "Built an augmented reality experience for a smartphone headset."
+    },
     {
       "title": "Symposium poster: Native Wayland Compositing on Apple Ecosystems (Wawona)",
       "date": "2026-04-01",
