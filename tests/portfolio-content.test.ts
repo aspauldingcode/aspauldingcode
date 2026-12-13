@@ -124,7 +124,7 @@ describe('site lab scores', () => {
     expect(bench.speedScore).toBe(100);
     expect(readme).toContain('Search engine optimization (SEO)');
     expect(readme).toContain('100 / 100');
-    expect(readme).toContain('21 KB');
+    expect(readme).toContain(`${JSON.parse(readFileSync(path.join(root, 'bench/latest.json'), 'utf8')).speed.homepageScriptKb} KiB`);
     expect(readme).toContain('portfolio_SEO-100');
     expect(readme).toContain('portfolio_speed-100');
     expect(readme).not.toMatch(/speed-69/);

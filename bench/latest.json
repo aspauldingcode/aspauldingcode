@@ -68,8 +68,8 @@
     "/": {
       "path": "/",
       "status": 200,
-      "htmlBytes": 106202,
-      "scriptBytes": 22202,
+      "htmlBytes": 103939,
+      "scriptBytes": 22377,
       "styleBytes": 20270,
       "containsEducation": true,
       "containsContactForm": true,

@@ -3,7 +3,6 @@
 
 export type WarmBudget = {
   decodeHeroes: boolean;
-  cacheRest: boolean;
   concurrency: number;
 };
 
@@ -41,47 +40,25 @@ function navHints(): WarmHints {
 export function connectionBudget(hints: WarmHints = {}): WarmBudget {
   const type = hints.effectiveType ?? '';
   if (hints.saveData || type === 'slow-2g' || type === '2g') {
-    return { decodeHeroes: false, cacheRest: false, concurrency: 1 };
+    return { decodeHeroes: false, concurrency: 1 };
   }
   const cores = hints.hardwareConcurrency ?? 4;
   const mem = hints.deviceMemory;
   const tight = cores <= 2 || (typeof mem === 'number' && mem <= 2);
   if (type === '3g' || tight) {
-    return { decodeHeroes: true, cacheRest: true, concurrency: 1 };
+    return { decodeHeroes: true, concurrency: 1 };
   }
-  return { decodeHeroes: true, cacheRest: true, concurrency: 2 };
+  return { decodeHeroes: true, concurrency: 2 };
 }
 
 export function canPrefetch(): boolean {
-  const budget = connectionBudget(navHints());
-  return budget.decodeHeroes || budget.cacheRest;
+  return connectionBudget(navHints()).decodeHeroes;
 }
 
-/** First slide of each project, then every other unique src. */
-export function warmPlan(
-  projects: { images: string[] }[],
-  budget: WarmBudget
-): { decode: string[]; cache: string[] } {
-  const decode: string[] = [];
-  const cache: string[] = [];
-  const seen = new Set<string>();
-  for (const project of projects) {
-    const hero = project.images[0];
-    if (!hero || seen.has(hero)) continue;
-    seen.add(hero);
-    if (budget.decodeHeroes) decode.push(hero);
-    else if (budget.cacheRest) cache.push(hero);
-  }
-  if (budget.cacheRest) {
-    for (const project of projects) {
-      for (const src of project.images.slice(1)) {
-        if (!src || seen.has(src)) continue;
-        seen.add(src);
-        cache.push(src);
-      }
-    }
-  }
-  return { decode, cache };
+/** Only covers are speculative; the opened carousel handles its own slides. */
+export function warmPlan(projects: { images: string[] }[], budget: WarmBudget): string[] {
+  if (!budget.decodeHeroes) return [];
+  return [...new Set(projects.flatMap(({ images }) => images.slice(0, 1)).filter(Boolean))];
 }
 
 export function paneImageSrcs(root: ParentNode): string[] {

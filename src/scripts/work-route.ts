@@ -19,6 +19,7 @@ import {
 } from '@/lib/workRoute';
 import { hydrateWorkIslands, retargetWorkIslands } from '@/scripts/hydrate-islands';
 import workSheet from '@/styles/work.css?url';
+import { workDocuments } from '@/lib/workDocuments';
 
 const VIEW_PANE = 'view';
 const previewKey = (raw: string) => `view:${new URL(raw).href}`;
@@ -173,7 +174,6 @@ function warmPane(pane: HTMLElement, urgent: boolean) {
   const srcs = paneImageSrcs(pane);
   if (!srcs.length) return;
   enqueueImages(srcs.slice(0, 1), { decode: true, urgent });
-  enqueueImages(srcs.slice(1), { decode: false, urgent });
 }
 
 function setPaneShown(pane: HTMLElement, show: boolean) {
@@ -238,9 +238,9 @@ async function prepareSlug(slug: string, force = false): Promise<HTMLElement | n
 
   const work = (async () => {
     try {
-      const res = await fetch(workPath(slug), { credentials: 'same-origin' });
-      if (!res.ok) return null;
-      const detail = extractWorkDetail(await res.text());
+      const html = await workDocuments.take(slug);
+      if (!html) return null;
+      const detail = extractWorkDetail(html);
       if (!detail) return null;
       const loaded = [...document.querySelectorAll('link[rel="stylesheet"]')].map(
         (l) => l.href

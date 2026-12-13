@@ -21,8 +21,7 @@ function hints() {
   };
 }
 
-/** Heroes decode first. Remaining slides fill HTTP cache. Hover jumps that
- *  project to the front. Save-data / 2g stay idle until pointer intent. */
+/** Only covers warm up before entry. Hover prioritizes that project. */
 export function bootImageWarm(projects: WarmProject[]) {
   const bySlug = new Map(projects.map((p) => [p.slug, p.images] as const));
 
@@ -30,7 +29,6 @@ export function bootImageWarm(projects: WarmProject[]) {
     const images = bySlug.get(slug);
     if (!images?.length) return;
     enqueueImages(images.slice(0, 1), { decode: true, urgent });
-    enqueueImages(images.slice(1), { decode: false, urgent });
   };
 
   const onIntent = (event: Event) => {
@@ -46,9 +44,7 @@ export function bootImageWarm(projects: WarmProject[]) {
   document.addEventListener('focusin', onIntent, { passive: true });
 
   const warmIdle = () => {
-    const plan = warmPlan(projects, connectionBudget(hints()));
-    enqueueImages(plan.decode, { decode: true });
-    enqueueImages(plan.cache, { decode: false });
+    enqueueImages(warmPlan(projects, connectionBudget(hints())), { decode: true });
   };
 
   const ric = window.requestIdleCallback;
