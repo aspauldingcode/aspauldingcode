@@ -3,7 +3,7 @@
  * Convert public JPEG/PNG (except the Open Graph portrait) to AVIF.
  * Caps the long edge at 1920 so gallery "previews" are web-sized.
  */
-import { readdir, stat, unlink } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
@@ -59,11 +59,6 @@ async function convert(src) {
 }
 
 const files = await walk(pub);
-if (files.length === 0) {
-  console.log('No JPEG/PNG sources to convert.');
-  process.exit(0);
-}
-
 let before = 0;
 let after = 0;
 for (const file of files) {
@@ -79,3 +74,14 @@ console.log(
     before ? Math.round((100 * after) / before) : 0
   }%)`
 );
+
+// Reuse one display-sized image for the homepage thumb and the live overlay fallback.
+const work = path.join(root, 'content/work');
+const thumbDir = path.join(pub, 'work-thumb');
+await mkdir(thumbDir, { recursive: true });
+for (const file of (await readdir(work)).filter((name) => name.endsWith('.md'))) {
+  const source = (await readFile(path.join(work, file), 'utf8')).match(/^images:\n  - \/(.+)$/m)?.[1];
+  if (!source) continue;
+  await sharp(path.join(pub, source)).resize({ width: 280, withoutEnlargement: true })
+    .avif({ quality: 48, effort: 7 }).toFile(path.join(thumbDir, file.replace(/\.md$/, '.avif')));
+}

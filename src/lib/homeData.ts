@@ -19,7 +19,7 @@ export type HomeGalleryItem = {
   years: string;
   blurb: string;
   starLabel: string | null;
-  thumb: string;
+  cover: string;
   thumbAlt: string;
 };
 
@@ -84,7 +84,7 @@ export function homeModel(): HomeModel {
         years,
         blurb,
         starLabel,
-        thumb: project.images[0],
+        cover: project.images[0],
         thumbAlt: projectImageAlt(project, 0),
       };
     })

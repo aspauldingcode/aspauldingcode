@@ -1,31 +1,6 @@
 import { bootContributionGraph } from '@/scripts/contribution-graph';
 import { bootHireMe } from '@/scripts/hire-me';
-import { bootImageWarm } from '@/scripts/image-warm';
-import { workDocuments } from '@/lib/workDocuments';
-
-type WarmProject = { slug: string; images: string[] };
-
-export function readWarmProjects(root: ParentNode = document): WarmProject[] {
-  const el =
-    root instanceof Document
-      ? root.getElementById('image-warm-data')
-      : root.querySelector('#image-warm-data');
-  if (!el?.textContent) return [];
-  try {
-    const parsed = JSON.parse(el.textContent) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter((row): row is WarmProject => {
-      return (
-        Boolean(row) &&
-        typeof row === 'object' &&
-        typeof (row as WarmProject).slug === 'string' &&
-        Array.isArray((row as WarmProject).images)
-      );
-    });
-  } catch {
-    return [];
-  }
-}
+import { primeWorkCover, workDocuments } from '@/lib/workDocuments';
 
 function idle(fn: () => void) {
   const ric = window.requestIdleCallback;
@@ -43,7 +18,7 @@ function workSlugFromAnchor(anchor: HTMLAnchorElement): string | null {
 function bootWorkRouteLazy() {
   let started = false;
   let queued:
-    | { kind: 'work'; slug: string }
+    | { kind: 'work'; slug: string; href: string }
     | { kind: 'view'; href: string }
     | null = null;
   const load = () => {
@@ -57,6 +32,10 @@ function bootWorkRouteLazy() {
       m.bootWorkRoute();
       if (queued?.kind === 'work') m.openPreparedWork(queued.slug, true);
       if (queued?.kind === 'view') m.openPreparedView(queued.href, true);
+    }).catch(() => {
+      if (queued) window.location.assign(queued.href);
+      queued = null;
+      started = false;
     });
   };
   const onIntent = (event: Event) => {
@@ -65,7 +44,10 @@ function bootWorkRouteLazy() {
     const work = target.closest('a[href^="/work/"]');
     if (work instanceof HTMLAnchorElement) {
       const slug = workSlugFromAnchor(work);
-      if (slug) workDocuments.start(slug);
+      if (slug) {
+        if (event.type !== 'pointerover') primeWorkCover(work);
+        workDocuments.start(slug);
+      }
       load();
       return;
     }
@@ -83,7 +65,7 @@ function bootWorkRouteLazy() {
       const slug = workSlugFromAnchor(work);
       if (!slug) return;
       event.preventDefault();
-      queued = { kind: 'work', slug };
+      queued = { kind: 'work', slug, href: work.href };
       workDocuments.start(slug);
       load();
       return;
@@ -102,9 +84,8 @@ function bootWorkRouteLazy() {
   idle(load);
 }
 
-export function bootHome(root: ParentNode = document) {
+export function bootHome() {
   bootHireMe();
-  bootImageWarm(readWarmProjects(root));
   bootContributionGraph();
   bootWorkRouteLazy();
 }
