@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import ContactForm from '@/components/ContactForm';
 import ContributionGraphPanel from '@/components/ContributionGraphPanel.astro';
 import GitHubStats from '@/components/GitHubStats';
+import EwuPreview from '@/components/EwuPreview.astro';
 import HireBar from '@/components/HireBar.astro';
 import PrintButton from '@/components/PrintButton';
 import Section from '@/components/Section';
@@ -10,9 +11,10 @@ import SiteFooter from '@/components/SiteFooter';
 import { getProjects } from '@/content/projects';
 import { HIRE_HREF } from '@/lib/hireIntent';
 import { homeModel } from '@/lib/homeData';
-import { viewHref } from '@/lib/viewHref';
+import { isEwuHomePreview, viewHref } from '@/lib/viewHref';
 
 const home = homeModel();
+const ewuHref = home.education.find((ed) => ed.prefetch && isEwuHomePreview(ed.prefetch))?.prefetch;
 const warmProjects = getProjects().map((p) => ({
   slug: p.slug,
   images: p.images,
@@ -51,7 +53,7 @@ const warmProjects = getProjects().map((p) => ({
             <li class="resume-entry">
               <h3>
                 {ed.href ? (
-                  <a href={ed.href} data-prefetch-view={ed.prefetch}>
+                  <a href={ed.href} data-prefetch-view={ed.prefetch === ewuHref ? undefined : ed.prefetch}>
                     {ed.institution}
                   </a>
                 ) : (
@@ -218,6 +220,7 @@ const warmProjects = getProjects().map((p) => ({
 </div>
 
 <HireBar name={home.name} />
+{ewuHref && <EwuPreview href={ewuHref} />}
 
 <script
   is:inline

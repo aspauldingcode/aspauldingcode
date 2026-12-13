@@ -4,6 +4,8 @@
  */
 
 import { resume } from '@/content/resume';
+import ewuIcon from '@/assets/ewu-favicon.png?inline';
+import { isEwuHomePreview } from '@/lib/viewHref';
 
 export type ProfilePaper = {
   title: string;
@@ -99,6 +101,26 @@ export function papersFromResume(): ProfilePaper[] {
 }
 
 export const EWU_PUBLISHED_PAPERS: ProfilePaper[] = papersFromResume();
+
+/** Icon copied from https://www.ewu.edu/favicon.ico and inlined to avoid a click-time request. */
+export function knownEwuCard(href: string): ProfileCard | null {
+  if (!isEwuHomePreview(href)) return null;
+  return {
+    network: 'ewu.edu',
+    username: null,
+    displayName: 'Eastern Washington University',
+    avatar: ewuIcon,
+    status: null,
+    bio: 'Public university in Cheney, Washington.',
+    url: href,
+    favicon: ewuIcon,
+    stats: { followers: null, following: null, posts: null },
+    labels: { followers: 'Followers', following: 'Following', posts: 'Posts' },
+    extras: [],
+    papers: EWU_PUBLISHED_PAPERS,
+    pins: [],
+  };
+}
 
 export function isEwuPreviewHost(href: string): boolean {
   return hostOf(href) === 'ewu.edu';

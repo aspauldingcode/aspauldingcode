@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { detailTrail } from '@/lib/detailTrail';
-import { isEwuPreviewHost, papersForUrl, papersFromResume } from '@/lib/profileCard';
+import { isEwuPreviewHost, knownEwuCard, papersForUrl, papersFromResume } from '@/lib/profileCardView';
 
 const root = path.resolve(__dirname, '..');
 const resume = JSON.parse(readFileSync(path.join(root, 'resume.json'), 'utf8'));
@@ -47,6 +47,19 @@ describe('education and papers', () => {
     const items = detailTrail('Experience', 'Sunburst Sensors');
     expect(items.map((row) => row.label)).toEqual(['Experience', 'Sunburst Sensors']);
     expect(items[0].href).toMatch(/#/);
+  });
+
+  it('renders the known EWU home card with a bundled icon and resume papers', () => {
+    const card = knownEwuCard('https://www.ewu.edu/');
+    expect(card?.displayName).toBe('Eastern Washington University');
+    expect(card?.favicon).toMatch(/^data:image\/png[;,]/);
+    expect(card?.avatar).toBe(card?.favicon);
+    expect(card?.papers[0]?.href).toMatch(/^https:\/\/dc\.ewu\.edu\//);
+    expect(knownEwuCard('https://ewu.edu')?.url).toBe('https://ewu.edu');
+    for (const href of ['https://ewu.edu/about/', 'https://ewu.edu/?test=1',
+      'https://ewu.edu/#section', 'https://ewu.edu:8080/', 'https://ewu.edu.example.com/']) {
+      expect(knownEwuCard(href)).toBeNull();
+    }
   });
 
   it('maps the symposium poster onto EWU preview cards', () => {
