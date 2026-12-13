@@ -61,7 +61,7 @@
   },
   "speed": {
     "score": 100,
-    "homepageScriptKb": 17,
+    "homepageScriptKb": 18,
     "nextHomepageScriptKb": 427
   },
   "routes": {
@@ -69,7 +69,7 @@
       "path": "/",
       "status": 200,
       "htmlBytes": 103037,
-      "scriptBytes": 17708,
+      "scriptBytes": 18047,
       "styleBytes": 22272,
       "containsEducation": true,
       "containsContactForm": true,

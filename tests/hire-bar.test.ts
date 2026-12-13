@@ -15,8 +15,8 @@ describe('navigation motion progress', () => {
     expect([0, 12, 47.75, 48, 200, 47, 0].map(y => navProgress(y, 48, true)))
       .toEqual([0, 0, 0, 1, 1, 0, 0]);
   });
-  it('finishes only the untraveled part when opening a preview', () => {
-    expect([-1, 0, .25, .5, .9, 1, 2].map(previewDockDuration)).toEqual([220, 220, 165, 110, 22, 0, 0]);
+  it('finishes the untraveled part without a sub-frame snap near the end', () => {
+    expect([-1, 0, .1, .25, .5, .9, .95, .98, 1, 2].map(previewDockDuration)).toEqual([220, 220, 198, 165, 110, 110, 110, 110, 0, 0]);
   });
 
 });

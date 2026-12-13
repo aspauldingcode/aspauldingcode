@@ -55,4 +55,11 @@ describe('persistent site header', () => {
     expect(css).toContain('body:has(.split-shell[data-home-shell]:not([data-open])) { overflow: visible; }');
   });
 
+  it('pins the rendered pose while the animation switches timelines', () => {
+    const nav = src('lib/hireMeRuntime.ts');
+    expect(nav).toContain('new DOMMatrixReadOnly(rowTransform).m42');
+    expect(nav).toMatch(/setProperty\(property, from\)[\s\S]+animation\.currentTime = 0[\s\S]+requestAnimationFrame/);
+    expect(nav).toContain('removeProperty(property)');
+  });
+
 });

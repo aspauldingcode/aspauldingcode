@@ -23,18 +23,20 @@ export function navProgress(scroll: number, distance: number, reduced: boolean):
   return reduced && t < 1 ? 0 : t;
 }
 
-/** Opening a preview completes only the part of the flyout not yet traveled. */
+/** Near the end, allow a few displayed frames rather than a sub-frame snap. */
 export function previewDockDuration(progress: number): number {
-  return Math.round(220 * (1 - Math.max(0, Math.min(1, progress))));
+  if (progress >= 1) return 0;
+  return Math.max(110, Math.round(220 * (1 - Math.max(0, progress))));
 }
 
 type DockStart = () => void;
 let readPreviewDock: (() => DockStart | undefined) | undefined;
-const previewAnimations = new Set<Animation>();
+let clearPreviewDock: (() => void) | undefined;
 
 export function cancelPreviewDock() {
-  for (const animation of previewAnimations) animation.cancel();
-  previewAnimations.clear();
+  const clear = clearPreviewDock;
+  clearPreviewDock = undefined;
+  clear?.();
 }
 
 export function capturePreviewDock(): DockStart | undefined {
@@ -97,27 +99,30 @@ export function initHireMe() {
 
   readPreviewDock = () => {
     if (motion.matches || typeof header.animate !== 'function') return;
-    const progress = native ? navProgress(window.scrollY, distance, false) : Math.max(0, last);
-    const duration = previewDockDuration(progress);
-    // Normal scrolled project clicks should not read styles or start any motion.
-    if (!duration) return;
-
-    // An elastic pull can move the sticky origin down. Carry that origin into
-    // the first frame of the viewport-fixed preview instead of snapping it up.
+    // The on-screen transform and scrollY can disagree at the end of a touch
+    // gesture. Use the pose that was rendered, not an inferred scroll fraction.
+    const rowTransform = getComputedStyle(headerRow).transform;
+    const travel = rowTransform === 'none' ? 0 : new DOMMatrixReadOnly(rowTransform).m42;
+    if (travel < 0.25) return;
     const lift = header.getBoundingClientRect().top;
+    const progress = 1 - navProgress(travel + lift, distance, false);
+    const duration = previewDockDuration(progress);
+
     const poses = dockPoses.flatMap(([selector, property, to]) => {
       const element = header.querySelector<HTMLElement>(selector);
       if (!element) return [];
-      const value = getComputedStyle(element)[property];
+      const value = element === headerRow ? rowTransform : getComputedStyle(element)[property];
       const from = element === headerRow && lift
         ? 'translateY(' + lift + 'px)' + (value === 'none' ? '' : ' ' + value)
         : value;
       return [{ element, property, to, from }];
     });
     return () => {
-      // Work is already visible. Animate the same live navbar, not a snapshot
-      // or an overlay that would cover the working preview controls.
-      for (const { element, property, from, to } of poses) {
+      cancelPreviewDock();
+      // The pane is already visible. Hold the old pose even if WebKit drops
+      // the scroll timeline one commit before the time-based animation starts.
+      const animations = poses.map(({ element, property, from, to }) => {
+        element.style.setProperty(property, from);
         const frames: Keyframe[] = [{ [property]: from }, { [property]: to }];
         if (property === 'opacity' && progress < 0.75) {
           frames.splice(1, 0, { opacity: from, offset: (0.75 - progress) / (1 - progress) });
@@ -125,11 +130,27 @@ export function initHireMe() {
         const animation = element.animate(frames, {
           id: 'preview-dock',
           duration,
-          easing: 'cubic-bezier(.2, .7, .3, 1)',
+          easing: 'cubic-bezier(.2, .4, .25, 1)',
+          fill: 'both',
         });
-        previewAnimations.add(animation);
-        animation.onfinish = animation.oncancel = () => previewAnimations.delete(animation);
-      }
+        animation.pause();
+        animation.currentTime = 0;
+        return animation;
+      });
+
+      const start = requestAnimationFrame(timestamp => {
+        // Start all properties on the same document-timeline sample.
+        for (const animation of animations) animation.startTime = timestamp;
+        void Promise.all(animations.map(animation => animation.finished)).then(() => {
+          if (clearPreviewDock === clear) cancelPreviewDock();
+        }, () => {});
+      });
+      const clear = () => {
+        cancelAnimationFrame(start);
+        for (const { element, property } of poses) element.style.removeProperty(property);
+        for (const animation of animations) animation.cancel();
+      };
+      clearPreviewDock = clear;
     };
   };
 
