@@ -21,4 +21,10 @@ describe('narrow detail header', () => {
     expect(runtime).toContain('if (mobileDetailOpen()) return;');
     expect(runtime).toContain("if (narrow.matches || !overlayOpen() || !hostEl.classList.contains('is-on'))");
   });
+  it('keeps positioned gallery controls in a stacking context below the navbar', () => {
+    const css = src('styles/work.css');
+    expect(css).toMatch(/\.mobile-detail-header \{[^}]*position: sticky;[^}]*z-index: [1-9]\d*;/);
+    expect(css).toMatch(/\.split-shell\[data-open\] \.split-detail > \.split-detail-slot \{\s*isolation: isolate;\s*\}/);
+  });
+
 });

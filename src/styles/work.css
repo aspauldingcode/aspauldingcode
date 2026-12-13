@@ -49,6 +49,11 @@
     border-bottom: 1px solid var(--line);
   }
 
+  /* Keep gallery/player stacking below the sticky navbar in both detail shells. */
+  .split-shell[data-open] .split-detail > .split-detail-slot {
+    isolation: isolate;
+  }
+
   .mobile-detail-header-row {
     display: flex;
     align-items: center;
