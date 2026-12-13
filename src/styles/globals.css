@@ -164,10 +164,9 @@ body.work-open {
 
 /* ensureShell wraps `/` in .split-shell. work.css used to lock
    body:has(.split-shell). Keep window scroll until the overlay is open. */
-html:has(.split-shell[data-home-shell]:not([data-open])),
-body:has(.split-shell[data-home-shell]:not([data-open])) {
-  overflow: auto;
-}
+html:has(.split-shell[data-home-shell]:not([data-open])) { overflow: auto; }
+/* Keep sticky chrome on the root scrollport, not a nested body scrollport. */
+body:has(.split-shell[data-home-shell]:not([data-open])) { overflow: visible; }
 
 [data-work-cache] {
   display: grid;
@@ -525,6 +524,7 @@ a.hire-me:hover, a.hire-me:focus-visible { filter: brightness(1.12); }
 
 .site-header {
   --nav-title-size: 1.05rem;
+  --site-header-gap: 0.8rem;
   --nav-title-scale: 2;
   --nav-expand: 0;
   position: fixed;
@@ -542,17 +542,21 @@ a.hire-me:hover, a.hire-me:focus-visible { filter: brightness(1.12); }
 .site-header[data-home-nav] {
   --nav-expand: calc(1 - var(--nav-scroll, 0));
   position: absolute;
+  height: 0;
 }
 
-.site-header[data-nav-ready], body.work-open > .site-header {
+/* At rest (including negative elastic scroll), this starts where the page
+   starts. Once scrolled it sticks at the viewport edge without taking space. */
+.site-header[data-nav-ready] { position: sticky; }
+body.work-open > .site-header {
+  --nav-expand: 0;
   position: fixed;
 }
 
-body.work-open > .site-header { --nav-expand: 0; }
-
 .site-header-bg {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: var(--site-header-height);
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   opacity: clamp(0, 1 - 4 * var(--nav-expand), 1);
@@ -562,7 +566,7 @@ body.work-open > .site-header { --nav-expand: 0; }
   display: flex;
   align-items: center;
   width: min(var(--site-width), 100%);
-  height: 100%;
+  height: var(--site-header-height);
   margin-inline: auto;
   padding-inline: var(--site-header-gutter);
   transform: translate3d(calc(var(--nav-expand) * var(--hero-name-x)), calc(var(--nav-expand) * var(--hero-name-y)), 0);
@@ -596,7 +600,7 @@ body.work-open > .site-header { --nav-expand: 0; }
   left: 100%;
   width: 100%;
   display: flex;
-  transform: translate3d(calc(0.8rem + (var(--nav-title-scale) - 1) * var(--nav-expand) * 100%), -50%, 0);
+  transform: translate3d(calc(var(--site-header-gap) + (var(--nav-title-scale) - 1) * var(--nav-expand) * 100%), -50%, 0);
 }
 
 .site-header-action .hire-me {
@@ -608,7 +612,7 @@ body.work-open > .site-header { --nav-expand: 0; }
    compositor thread. Older engines drive the same poses on scroll. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: scroll(root block)) and (animation-range: 0px 50px) and (transform: scale(calc(10px / 5px))) {
-    .site-header[data-home-nav] { position: fixed; }
+    .site-header[data-home-nav] { position: sticky; }
     body:not(.work-open) > .site-header[data-home-nav] :is(.site-header-row, .site-header-title, .site-header-action, .site-header-bg) {
       animation-duration: auto;
       animation-timing-function: linear;
@@ -632,8 +636,8 @@ body.work-open > .site-header { --nav-expand: 0; }
   to { transform: scale(1); }
 }
 @keyframes nav-action {
-  from { transform: translate3d(calc(0.8rem + (var(--nav-title-scale) - 1) * 100%), -50%, 0); }
-  to { transform: translate3d(0.8rem, -50%, 0); }
+  from { transform: translate3d(calc(var(--site-header-gap) + (var(--nav-title-scale) - 1) * 100%), -50%, 0); }
+  to { transform: translate3d(var(--site-header-gap), -50%, 0); }
 }
 @keyframes nav-background {
   0%, 75% { opacity: 0; }
@@ -1479,6 +1483,8 @@ body.work-open > .site-header { --nav-expand: 0; }
     transform: none;
     padding: 0;
   }
+
+  .site-header-row { height: auto; }
 
   .site-header-bg,
   .hero-name-slot { display: none; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { navProgress } from '@/lib/hireMeRuntime';
+import { navProgress, previewDockDuration } from '@/lib/hireMeRuntime';
 
 describe('navigation motion progress', () => {
   it('uses the same pose when crossing a position in either direction', () => {
@@ -15,4 +15,8 @@ describe('navigation motion progress', () => {
     expect([0, 12, 47.75, 48, 200, 47, 0].map(y => navProgress(y, 48, true)))
       .toEqual([0, 0, 0, 1, 1, 0, 0]);
   });
+  it('finishes only the untraveled part when opening a preview', () => {
+    expect([-1, 0, .25, .5, .9, 1, 2].map(previewDockDuration)).toEqual([220, 220, 165, 110, 22, 0, 0]);
+  });
+
 });

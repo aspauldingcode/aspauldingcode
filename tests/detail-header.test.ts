@@ -12,7 +12,10 @@ describe('persistent site header', () => {
     expect(src('components/SplitShell.tsx')).not.toContain('Header');
     expect(src('components/HomePage.astro')).not.toContain('<SiteHeader');
     expect(src('pages/home-fragment.astro')).toContain('<HomePage showHomeChrome={false} />');
-    expect(src('scripts/work-route.ts')).toContain("node.hasAttribute('data-site-header')");
+    const route = src('scripts/work-route.ts');
+    expect(route).toContain("querySelector('body > [data-site-header]')");
+    expect(route).toContain('if (header) header.after(shell)');
+    expect(route).toContain('if (node === header) continue');
     const nav = src('components/SiteHeader.astro');
     expect(nav.match(/class="hire-me"/g)).toHaveLength(1);
     expect(nav.match(/href="\/"/g)).toHaveLength(1);
@@ -22,7 +25,7 @@ describe('persistent site header', () => {
     const css = src('styles/globals.css');
     expect(css).toContain('top: var(--site-header-height)');
     expect(css).toContain('height: var(--site-header-height)');
-    expect(css).toMatch(/body\.work-open > \.site-header \{ --nav-expand: 0; \}/);
+    expect(css).toMatch(/body\.work-open > \.site-header \{[^}]*--nav-expand: 0;/);
     expect(src('styles/work.css')).toContain('height: calc(100dvh - var(--site-header-height))');
   });
 
@@ -35,4 +38,21 @@ describe('persistent site header', () => {
     expect(css).not.toContain('is-group-hidden');
     expect(src('styles/work.css')).toMatch(/\.split-shell\[data-open\] \.split-detail > \.split-detail-slot \{\s*isolation: isolate;\s*\}/);
   });
+  it('shows the pane before completing the navbar and cancels docking on close', () => {
+    const router = src('scripts/work-route.ts');
+    expect(router).toMatch(/capturePreviewDock\(\)[\s\S]+syncChrome\(slug[^\n]+true\);\s+dock\?\.\(\)/);
+    expect(router).toContain('if (!open) cancelPreviewDock()');
+    const runtime = src('lib/hireMeRuntime.ts');
+    expect(runtime).toContain("id: 'preview-dock'");
+    expect(runtime).toContain('if (motion.matches ||');
+  });
+
+  it('keeps the natural start of home chrome in the root scrollport', () => {
+    const css = src('styles/globals.css');
+    expect(css).toMatch(/\.site-header\[data-nav-ready\] \{ position: sticky; \}/);
+    expect(css).toMatch(/\.site-header\[data-home-nav\] \{[^}]+height: 0;/);
+    expect(css).toMatch(/body\.work-open > \.site-header \{[^}]*position: fixed;/);
+    expect(css).toContain('body:has(.split-shell[data-home-shell]:not([data-open])) { overflow: visible; }');
+  });
+
 });
