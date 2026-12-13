@@ -3,6 +3,7 @@ import { CLOSE_WORK_EVENT } from '@/lib/hireIntent';
 import { goToHireContact } from '@/lib/hireMeRuntime';
 import { VIEW_EVENT } from '@/lib/profileCardView';
 import { isEwuHomePreview, viewQueryFromHref } from '@/lib/viewHref';
+import { setPreviewTabIcon } from '@/lib/previewTabIcon';
 import {
   WORK_STATE,
   extractWorkDetail,
@@ -211,6 +212,9 @@ function showPrepared(slug: string): boolean {
   syncChrome(slug === EWU_PANE ? VIEW_PANE : slug, true);
   const title = titles.get(slug);
   if (title) document.title = title;
+  setPreviewTabIcon(slug === EWU_PANE
+    ? pane.querySelector('.profile-card-favicon')?.getAttribute('src') ?? null
+    : null);
   const scroller = host.closest('.split-detail');
   if (scroller instanceof HTMLElement) scroller.scrollTop = 0;
   return true;
@@ -362,6 +366,7 @@ function closeToHome(push: boolean) {
   hideReactSlot(false);
   syncChrome(null, false);
   if (homeTitle) document.title = homeTitle;
+  setPreviewTabIcon(null);
   if (push) history.pushState({ [WORK_STATE]: '' }, '', '/');
 }
 

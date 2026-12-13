@@ -102,7 +102,7 @@ export function papersFromResume(): ProfilePaper[] {
 
 export const EWU_PUBLISHED_PAPERS: ProfilePaper[] = papersFromResume();
 
-/** Icon copied from https://www.ewu.edu/favicon.ico and inlined to avoid a click-time request. */
+/** Icon from the rel="icon" declared by www.ewu.edu; bundled to avoid click-time requests. */
 export function knownEwuCard(href: string): ProfileCard | null {
   if (!isEwuHomePreview(href)) return null;
   return {

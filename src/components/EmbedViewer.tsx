@@ -18,6 +18,7 @@ import {
   type ProfilePin,
 } from '@/lib/profileCardView';
 import { localPathForHref, parseViewTarget, type ViewTarget } from '@/lib/viewHref';
+import { setPreviewTabIcon } from '@/lib/previewTabIcon';
 import { resume } from '@/content/resume';
 import { useEffect, useState } from 'react';
 
@@ -90,6 +91,14 @@ export default function EmbedViewer() {
     };
   }, [target?.embeddable, target?.openHref]);
 
+  const knownCard = target ? knownEwuCard(target.openHref) : null;
+  const favicon = knownCard?.favicon;
+  useEffect(() => {
+    if (!favicon) return;
+    setPreviewTabIcon(favicon);
+    return () => setPreviewTabIcon(null);
+  }, [favicon]);
+
   if (!target) {
     return (
       <div className="detail-pane">
@@ -100,7 +109,6 @@ export default function EmbedViewer() {
     );
   }
 
-  const knownCard = knownEwuCard(target.openHref);
   const previewData = knownCard ?? (preview.status === 'ready' ? preview.data : null);
   const papers =
     previewData?.papers?.length
