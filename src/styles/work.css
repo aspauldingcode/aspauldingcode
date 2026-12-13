@@ -118,15 +118,15 @@
     display: none;
   }
 
-  .split-shell[data-open][data-active='view'] .split-detail:has(.embed-viewer.is-frame) {
+  .split-shell[data-open][data-active='view'] .split-detail:has([data-work-pane][data-show] .embed-viewer.is-frame, .split-detail-slot:not([hidden], [data-work-cache]) .embed-viewer.is-frame) {
     display: flex;
     flex-direction: column;
     overflow: hidden;
   }
 
   .split-shell[data-open][data-active='view']
-    .split-detail:has(.embed-viewer.is-frame)
-    .split-detail-slot {
+    .split-detail:has([data-work-pane][data-show] .embed-viewer.is-frame, .split-detail-slot:not([hidden], [data-work-cache]) .embed-viewer.is-frame)
+    .split-detail-slot:not([data-work-cache]) {
     display: flex;
     flex-direction: column;
     flex: 1 1 0;
@@ -220,7 +220,7 @@
   }
 
   /* Framed /view only: lock pane height so the iframe fills the rest. */
-  .split-shell[data-open][data-active='view'] .split-detail:has(.embed-viewer.is-frame) {
+  .split-shell[data-open][data-active='view'] .split-detail:has([data-work-pane][data-show] .embed-viewer.is-frame, .split-detail-slot:not([hidden], [data-work-cache]) .embed-viewer.is-frame) {
     display: flex !important;
     flex-direction: column;
     overflow: hidden;
@@ -229,8 +229,8 @@
   }
 
   .split-shell[data-open][data-active='view']
-    .split-detail:has(.embed-viewer.is-frame)
-    .split-detail-slot {
+    .split-detail:has([data-work-pane][data-show] .embed-viewer.is-frame, .split-detail-slot:not([hidden], [data-work-cache]) .embed-viewer.is-frame)
+    .split-detail-slot:not([data-work-cache]) {
     display: flex;
     flex-direction: column;
     flex: 1 1 0;
@@ -391,6 +391,23 @@
     text-decoration-thickness: 2px;
   }
 }
+
+[data-direct-preview]:not(:empty),
+[data-direct-preview-fallback]:not([hidden]) {
+  display: contents;
+}
+
+.preview-embed-pending {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  pointer-events: none;
+}
+
+[data-preview-embed] iframe:not([data-loaded]) { visibility: hidden; }
+[data-preview-embed]:has(iframe[data-loaded]) .preview-embed-pending { display: none; }
 
 /* In-portfolio framed site (right pane). */
 .embed-viewer {

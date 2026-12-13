@@ -1,0 +1,41 @@
+---
+import DetailCrumb from '@/components/DetailCrumb';
+import ProjectFoot from '@/components/ProjectFoot';
+import { ProfileCardView } from '@/components/EmbedViewer';
+import { detailTrail } from '@/lib/detailTrail';
+import { authoredPreviewCard } from '@/lib/authoredPreviewCard';
+import { uniquePreviewLinks, type PreviewLink } from '@/lib/preparedPreviews';
+import { parseViewTarget } from '@/lib/viewHref';
+
+const { links } = Astro.props as { links: PreviewLink[] };
+---
+
+{uniquePreviewLinks(links).map(({ href, label, section, description }) => {
+  const target = parseViewTarget(href);
+  if (!target) return null;
+  const card = authoredPreviewCard(target, label, description);
+  return (
+    <template data-prepared-view={target.openHref} data-preview-title={card.displayName ?? label}>
+      <div class:list={['detail-pane', target.embeddable && 'embed-viewer is-frame']}>
+        <div class="wrap">
+          <div class="detail-nav">
+            <DetailCrumb items={detailTrail(section, card.displayName ?? label)} />
+            <a class="detail-open no-print" href={target.openHref} target="_blank" rel="noopener noreferrer">
+              Open <span class="nf" aria-hidden="true">󰏌</span>
+            </a>
+          </div>
+          {!target.embeddable && <ProfileCardView target={target} card={card} loading={false} papers={card.papers} deferPoster omitEmptyBio />}
+          {!target.embeddable && <ProjectFoot />}
+        </div>
+        {target.embeddable && (
+          <>
+            <div class="embed-stage" data-preview-embed={target.href} data-preview-title={label}>
+              <p class="preview-embed-pending">Loading {label}…</p>
+            </div>
+            <div class="wrap"><ProjectFoot /></div>
+          </>
+        )}
+      </div>
+    </template>
+  );
+})}

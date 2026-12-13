@@ -6,6 +6,8 @@ import BandPlayer from '@/components/BandPlayer';
 import DetailCrumb from '@/components/DetailCrumb';
 import ImageCarousel from '@/components/ImageCarousel';
 import SectionTitle from '@/components/SectionTitle';
+import PreparedPreviews from '@/components/PreparedPreviews.astro';
+import { projectPreviewLinks } from '@/lib/preparedPreviews';
 import ProjectFoot from '@/components/ProjectFoot';
 import SplitShell from '@/components/SplitShell';
 import { getProject, getProjectSlugs } from '@/content/projects';
@@ -103,4 +105,5 @@ const seo = projectSeo(project);
       <ProjectFoot />
     </div>
   </SplitShell>
+  <PreparedPreviews links={projectPreviewLinks(project)} />
 </Base>

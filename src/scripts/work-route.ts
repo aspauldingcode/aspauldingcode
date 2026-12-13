@@ -1,8 +1,9 @@
 import { canPrefetch, enqueueImages, paneImageSrcs } from '@/lib/prefetchImages';
 import { CLOSE_WORK_EVENT } from '@/lib/hireIntent';
 import { goToHireContact } from '@/lib/hireMeRuntime';
-import { VIEW_EVENT } from '@/lib/profileCardView';
-import { isEwuHomePreview, viewQueryFromHref } from '@/lib/viewHref';
+import { VIEW_CLOSE_EVENT, VIEW_EVENT } from '@/lib/viewEvent';
+import { findPreviewTemplate, loadPreviewFrame, previewPaneIcon, unloadPreviewFrames } from '@/lib/preparedPreviewPane';
+import { viewQueryFromHref } from '@/lib/viewHref';
 import { setPreviewTabIcon } from '@/lib/previewTabIcon';
 import {
   WORK_STATE,
@@ -20,7 +21,7 @@ import { hydrateWorkIslands, retargetWorkIslands } from '@/scripts/hydrate-islan
 import workSheet from '@/styles/work.css?url';
 
 const VIEW_PANE = 'view';
-const EWU_PANE = 'ewu-view';
+const previewKey = (raw: string) => `view:${new URL(raw).href}`;
 const panes = new Map<string, HTMLElement>();
 const titles = new Map<string, string>();
 const inflight = new Map<string, Promise<HTMLElement | null>>();
@@ -29,6 +30,8 @@ let booted = false;
 let startedOnHome = false;
 let homeTitle = '';
 let viewMounted = false;
+let navigation = 0;
+const initialHref = window.location.href;
 
 function knownSlugs(): string[] {
   const slugs = new Set<string>();
@@ -200,6 +203,11 @@ function showPrepared(slug: string): boolean {
   const pane = panes.get(slug);
   const host = cacheHost();
   if (!pane || !host) return false;
+  if (slug !== VIEW_PANE && panes.get(VIEW_PANE)?.hasAttribute('data-show')) {
+    window.dispatchEvent(new Event(VIEW_CLOSE_EVENT));
+  }
+  const direct = document.querySelector('[data-direct-preview]');
+  if (direct) unloadPreviewFrames(direct);
   hideReactSlot(true);
   const shell = host.closest('.split-shell');
   if (shell instanceof HTMLElement && !shell.hasAttribute('data-react-shell')) {
@@ -208,13 +216,12 @@ function showPrepared(slug: string): boolean {
   for (const child of host.children) {
     if (!(child instanceof HTMLElement)) continue;
     setPaneShown(child, child === pane);
+    if (child !== pane) unloadPreviewFrames(child);
   }
-  syncChrome(slug === EWU_PANE ? VIEW_PANE : slug, true);
+  syncChrome(slug.startsWith('view:') ? VIEW_PANE : slug, true);
   const title = titles.get(slug);
   if (title) document.title = title;
-  setPreviewTabIcon(slug === EWU_PANE
-    ? pane.querySelector('.profile-card-favicon')?.getAttribute('src') ?? null
-    : null);
+  setPreviewTabIcon(slug.startsWith('view:') ? previewPaneIcon(pane) : null);
   const scroller = host.closest('.split-detail');
   if (scroller instanceof HTMLElement) scroller.scrollTop = 0;
   return true;
@@ -262,6 +269,7 @@ async function prepareSlug(slug: string, force = false): Promise<HTMLElement | n
 }
 
 export function openPreparedWork(slug: string, push: boolean) {
+  const token = ++navigation;
   if (push && window.location.pathname !== workPath(slug)) {
     history.pushState({ [WORK_STATE]: slug }, '', workPath(slug));
   }
@@ -274,32 +282,31 @@ export function openPreparedWork(slug: string, push: boolean) {
     return;
   }
   void prepareSlug(slug, true).then((pane) => {
-    if (!pane || workSlugFromPathname(window.location.pathname) !== slug) return;
+    if (token !== navigation || !pane || workSlugFromPathname(window.location.pathname) !== slug) return;
     if (showPrepared(slug)) queuePaneHydrate(pane);
   });
 }
 
-/** The HTML is rendered at build time; never parse or hydrate it on click. */
-function prepareEwuPane(): HTMLElement | null {
-  const ready = panes.get(EWU_PANE);
+function preparePreviewPane(template: HTMLTemplateElement): HTMLElement | null {
+  const raw = template.dataset.preparedView;
+  if (!raw) return null;
+  const key = previewKey(raw);
+  const ready = panes.get(key);
   if (ready) return ready;
-  const template = document.querySelector('template[data-prepared-ewu-view]');
-  if (!(template instanceof HTMLTemplateElement)) return null;
   const host = cacheHost();
   if (!host) return null;
   const wrap = document.createElement('div');
-  wrap.dataset.workPane = EWU_PANE;
+  wrap.dataset.workPane = key;
   wrap.append(template.content.cloneNode(true));
   setPaneShown(wrap, false);
   host.append(wrap);
-  panes.set(EWU_PANE, wrap);
-  titles.set(EWU_PANE, 'Eastern Washington University');
+  panes.set(key, wrap);
+  titles.set(key, template.dataset.previewTitle || 'Preview');
   return wrap;
 }
 
-function warmEwuPane() {
-  const pane = prepareEwuPane();
-  if (pane && canPrefetch()) {
+function warmPreviewImages(pane: HTMLElement) {
+  if (canPrefetch()) {
     enqueueImages(paneImageSrcs(pane).filter((src) => src.startsWith('/ewu/')), { decode: true });
   }
 }
@@ -331,6 +338,7 @@ async function mountView(pane: HTMLElement) {
     import('react-dom/client'),
     import('@/components/EmbedViewer'),
   ]);
+  if (viewMounted || !pane.hasAttribute('data-show')) return;
   createRoot(mount).render(createElement(EmbedViewer));
   viewMounted = true;
 }
@@ -338,29 +346,45 @@ async function mountView(pane: HTMLElement) {
 export function openPreparedView(href: string, push: boolean) {
   const raw = viewQueryFromHref(href, window.location.origin);
   if (!raw) return;
-  const ewuPane = isEwuHomePreview(raw) ? prepareEwuPane() : null;
-  void ensureSheet(workSheet).then(() => {
-    const pane = ewuPane ?? ensureViewPane();
+  const token = ++navigation;
+  const key = previewKey(raw);
+  const template = findPreviewTemplate(new URL(raw).href);
+  const prepared = panes.get(key) ?? (template && preparePreviewPane(template));
+  const show = () => {
+    if (token !== navigation) return;
+    const pane = prepared ?? ensureViewPane();
     if (!pane) return;
     const next = `/view?u=${encodeURIComponent(raw)}`;
     const here = `${window.location.pathname}${window.location.search}`;
-    if (push && here !== next) {
-      history.pushState({ [WORK_STATE]: VIEW_PANE }, '', next);
-    }
-    if (!showPrepared(ewuPane ? EWU_PANE : VIEW_PANE) || ewuPane) return;
+    if (push && here !== next) history.pushState({ [WORK_STATE]: VIEW_PANE }, '', next);
+    if (!showPrepared(prepared ? key : VIEW_PANE)) return;
+    if (prepared && !prepared.querySelector('[data-preview-embed]')) return;
     requestAnimationFrame(() => {
-      void mountView(pane);
+      if (token !== navigation || !pane.hasAttribute('data-show')) return;
+      if (prepared) loadPreviewFrame(pane);
+      else void mountView(pane);
     });
-  });
+  };
+
+  const sheetPath = normalizeSheetPath(workSheet);
+  const loaded = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')]
+    .some((link) => normalizeSheetPath(link.href) === sheetPath && link.sheet);
+  if (loaded) show();
+  else void ensureSheet(workSheet).then(show);
 }
 
 function closeToHome(push: boolean) {
+  ++navigation;
+  if (viewMounted) window.dispatchEvent(new Event(VIEW_CLOSE_EVENT));
   const host = document.querySelector('[data-work-cache]');
   if (host) {
     const shell = host.closest('.split-shell');
     if (shell instanceof HTMLElement) shell.setAttribute('data-instant', '');
     for (const child of host.children) {
-      if (child instanceof HTMLElement) setPaneShown(child, false);
+      if (child instanceof HTMLElement) {
+        setPaneShown(child, false);
+        unloadPreviewFrames(child);
+      }
     }
   }
   hideReactSlot(false);
@@ -460,7 +484,9 @@ function onIntent(event: Event) {
   if (slug) void prepareSlug(slug, true);
   const raw = viewQueryFromHref(anchor.href, window.location.origin);
   if (raw) {
-    if (isEwuHomePreview(raw)) warmEwuPane();
+    const template = findPreviewTemplate(new URL(raw).href);
+    const pane = template && preparePreviewPane(template);
+    if (pane) warmPreviewImages(pane);
     void ensureSheet(workSheet);
   }
 }
@@ -472,7 +498,24 @@ function onPop() {
     return;
   }
   if (viewQueryFromHref(window.location.href, window.location.origin)) {
-    if (startedOnHome) openPreparedView(window.location.href, false);
+    if (window.location.href === initialHref && !startedOnHome) {
+      ++navigation;
+      const host = cacheHost();
+      for (const child of host?.children ?? []) {
+        if (!(child instanceof HTMLElement)) continue;
+        setPaneShown(child, false);
+        unloadPreviewFrames(child);
+      }
+      hideReactSlot(false);
+      syncChrome(VIEW_PANE, true);
+      const mount = document.querySelector('[data-direct-preview]');
+      if (mount) {
+        const title = findPreviewTemplate(new URLSearchParams(location.search).get('u') || '')?.dataset.previewTitle;
+        if (title) document.title = title;
+        setPreviewTabIcon(previewPaneIcon(mount));
+        loadPreviewFrame(mount);
+      }
+    } else openPreparedView(window.location.href, false);
     return;
   }
   if (window.location.pathname === '/') closeToHome(false);
@@ -498,10 +541,15 @@ export function bootWorkRoute() {
   document.addEventListener('focusin', onIntent, { passive: true });
   window.addEventListener('popstate', onPop);
 
-  if (startedOnHome && canPrefetch() && prepareEwuPane()) {
-    void ensureSheet(workSheet);
-    if (document.readyState === 'complete') warmEwuPane();
-    else window.addEventListener('load', warmEwuPane, { once: true });
+  const templates = [...document.querySelectorAll<HTMLTemplateElement>('template[data-prepared-view]')];
+  if (templates.length) {
+    if (canPrefetch()) void ensureSheet(workSheet);
+    for (const template of templates) preparePreviewPane(template);
+    const warm = () => {
+      for (const [key, pane] of panes) if (key.startsWith('view:')) warmPreviewImages(pane);
+    };
+    if (document.readyState === 'complete') warm();
+    else window.addEventListener('load', warm, { once: true });
   }
   const slugs = knownSlugs();
   const first = initial ? [initial, ...slugs.filter((s) => s !== initial)] : slugs;
