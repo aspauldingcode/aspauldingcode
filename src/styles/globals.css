@@ -140,10 +140,6 @@ body {
   height: auto;
 }
 
-.split-shell[data-home-shell][data-open] [data-work-pane][data-show] .wrap {
-  padding-top: calc(var(--hire-chrome, 0px) + 0.45rem);
-}
-
 .split-shell[data-home-shell]:not([data-open]) [data-work-pane] {
   visibility: hidden !important;
 }

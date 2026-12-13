@@ -32,6 +32,40 @@
   }
 }
 
+.mobile-detail-header {
+  display: none;
+}
+
+@media screen and (max-width: 63.999rem) {
+  /* Measure nothing: the header and the active pane share the same scrollport. */
+  .split-shell[data-open] .mobile-detail-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: block;
+    flex: 0 0 auto;
+    width: 100%;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .mobile-detail-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem;
+  }
+
+  .mobile-detail-header .hire-me {
+    min-height: 2rem;
+  }
+
+  body:has(.split-shell[data-open]) :is([data-hire-host], [data-hire-fly]) {
+    display: none;
+  }
+}
+
 /* Narrow: same 0fr↔1fr column lerp as desktop. Home stays a track so it
    can shrink away; header and footer stay in that scrolling page. */
 .split-detail {
@@ -91,7 +125,6 @@
     overflow-x: hidden;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding-top: var(--hire-chrome, 0px);
     opacity: 1;
     pointer-events: auto;
   }
@@ -103,6 +136,10 @@
     padding-top: 0;
     opacity: 1;
     pointer-events: auto;
+  }
+
+  .split-shell[data-open] .split-detail > .split-detail-slot {
+    min-height: 0;
   }
 
   .split-shell[data-open] .split-detail .wrap {

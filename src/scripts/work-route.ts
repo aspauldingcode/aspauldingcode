@@ -88,6 +88,8 @@ function ensureShell(): HTMLElement | null {
   const cache = document.createElement('div');
   cache.className = 'split-detail-slot';
   cache.setAttribute('data-work-cache', '');
+  const header = document.querySelector<HTMLTemplateElement>('template[data-mobile-detail-header]');
+  if (header) detail.append(header.content.cloneNode(true));
   detail.append(cache);
   const kids = [...document.body.childNodes];
   document.body.insertBefore(shell, document.body.firstChild);
