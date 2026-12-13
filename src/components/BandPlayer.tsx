@@ -344,7 +344,8 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
         aria-label="Seek"
       />
 
-      <ul className="player-tracks">
+      <p className="player-label">{tracks.length} tracks</p>
+      <ul className="player-tracks" aria-label="Tracks">
         {tracks.map((track, i) => (
           <li key={track.id}>
             <button
