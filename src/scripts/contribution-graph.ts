@@ -106,10 +106,11 @@ export function bootContributionGraph() {
       .then(({ upgradeContributionGraph }) => upgradeContributionGraph(panel, bound.link, bound.measure))
       .catch(() => { /* Keep the current-year graph if the enhancement fails. */ });
   };
-  const ric = window.requestIdleCallback;
-  if (typeof ric === 'function') {
-    ric(fill, { timeout: 2000 });
-  } else {
-    window.setTimeout(fill, 200);
-  }
+
+  const observer = new IntersectionObserver((entries) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    observer.disconnect();
+    fill();
+  }, { rootMargin: '320px' });
+  observer.observe(panel);
 }

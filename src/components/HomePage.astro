@@ -205,7 +205,7 @@ const warmProjects = getProjects().map((p) => ({
   <Section title="Contact">
     <div id="contact-form-root">
       <ContactForm
-        client:idle
+        client:visible={{ rootMargin: "320px" }}
         initialHiring={Astro.url.searchParams.get('hire') === '1'}
       />
     </div>
