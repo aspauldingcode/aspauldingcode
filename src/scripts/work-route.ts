@@ -1,6 +1,6 @@
 import { canPrefetch, enqueueImages, paneImageSrcs } from '@/lib/prefetchImages';
 import { CLOSE_WORK_EVENT } from '@/lib/hireIntent';
-import { goToHireContact } from '@/lib/hireMeRuntime';
+import { cancelPreviewDock, capturePreviewDock, capturePreviewReturn, goToHireContact } from '@/lib/hireMeRuntime';
 import { VIEW_CLOSE_EVENT, VIEW_EVENT } from '@/lib/viewEvent';
 import { findPreviewTemplate, loadPreviewFrame, previewPaneIcon, unloadPreviewFrames } from '@/lib/preparedPreviewPane';
 import { viewQueryFromHref } from '@/lib/viewHref';
@@ -91,12 +91,15 @@ function ensureShell(): HTMLElement | null {
   cache.setAttribute('data-work-cache', '');
   detail.append(cache);
   const kids = [...document.body.childNodes];
-  document.body.insertBefore(shell, document.body.firstChild);
+  const header = document.querySelector('body > [data-site-header]');
+  // Its natural position must stay at the start of the root scrollport.
+  if (header) header.after(shell);
+  else document.body.prepend(shell);
   shell.append(main, detail);
   for (const node of kids) {
     if (node.nodeName === 'ASTRO-DEV-TOOLBAR') continue;
     // The actual title and Hire me link stay above both scrollports.
-    if (node instanceof Element && node.hasAttribute('data-site-header')) continue;
+    if (node === header) continue;
     main.append(node);
   }
   return shell;
@@ -124,9 +127,13 @@ function hideReactSlot(hide: boolean) {
     });
 }
 
-function syncChrome(slug: string | null, open: boolean) {
+function syncChrome(slug: string | null, open: boolean, animateReturn = true) {
   const shell = document.querySelector('.split-shell');
   if (!(shell instanceof HTMLElement)) return;
+  const homeShell = shell.hasAttribute('data-home-shell');
+  const wasOpen = shell.hasAttribute('data-open');
+  const resume = homeShell && wasOpen && !open && animateReturn ? capturePreviewReturn() : undefined;
+  if (homeShell && open !== wasOpen) cancelPreviewDock();
   if (open) {
     shell.setAttribute('data-open', '');
     if (slug) shell.dataset.active = slug;
@@ -134,11 +141,11 @@ function syncChrome(slug: string | null, open: boolean) {
     shell.removeAttribute('data-open');
     delete shell.dataset.active;
   }
-  const homeShell = shell.hasAttribute('data-home-shell');
   if (homeShell) {
     document.documentElement.classList.toggle('work-open', open);
     document.body.classList.toggle('work-open', open);
   }
+  resume?.();
 
   const main = shell.querySelector('.split-main');
   const detail = shell.querySelector('.split-detail');
@@ -200,6 +207,9 @@ function showPrepared(slug: string): boolean {
   const pane = panes.get(slug);
   const host = cacheHost();
   if (!pane || !host) return false;
+  const dock = startedOnHome && !document.body.classList.contains('work-open')
+    ? capturePreviewDock()
+    : undefined;
   if (slug !== VIEW_PANE && panes.get(VIEW_PANE)?.hasAttribute('data-show')) {
     window.dispatchEvent(new Event(VIEW_CLOSE_EVENT));
   }
@@ -216,6 +226,7 @@ function showPrepared(slug: string): boolean {
     if (child !== pane) unloadPreviewFrames(child);
   }
   syncChrome(slug.startsWith('view:') ? VIEW_PANE : slug, true);
+  dock?.();
   const title = titles.get(slug);
   if (title) document.title = title;
   setPreviewTabIcon(slug.startsWith('view:') ? previewPaneIcon(pane) : null);
@@ -370,7 +381,7 @@ export function openPreparedView(href: string, push: boolean) {
   else void ensureSheet(workSheet).then(show);
 }
 
-function closeToHome(push: boolean) {
+function closeToHome(push: boolean, animateReturn = true) {
   ++navigation;
   if (viewMounted) window.dispatchEvent(new Event(VIEW_CLOSE_EVENT));
   const host = document.querySelector('[data-work-cache]');
@@ -385,7 +396,7 @@ function closeToHome(push: boolean) {
     }
   }
   hideReactSlot(false);
-  syncChrome(null, false);
+  syncChrome(null, false, animateReturn);
   if (homeTitle) document.title = homeTitle;
   setPreviewTabIcon(null);
   if (push) history.pushState({ [WORK_STATE]: '' }, '', '/');
@@ -531,7 +542,7 @@ export function bootWorkRoute() {
   if (initial) syncChrome(initial, true);
 
   window.addEventListener(CLOSE_WORK_EVENT, () => {
-    if (startedOnHome) closeToHome(false);
+    if (startedOnHome) closeToHome(false, false);
   });
   document.addEventListener('click', onClick);
   document.addEventListener('pointerdown', onIntent, { passive: true });

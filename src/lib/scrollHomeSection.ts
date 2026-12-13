@@ -6,7 +6,7 @@ export function homeSectionScrollTarget(): 'window' | 'main' {
 }
 
 function chromeOffset(): number {
-  const chrome = document.querySelector<HTMLElement>('[data-site-header]');
+  const chrome = document.querySelector<HTMLElement>('[data-site-header] .site-header-row');
   return chrome ? chrome.offsetHeight + 8 : 16;
 }
 
