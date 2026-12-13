@@ -152,11 +152,11 @@ export function validateResume(resume, opts = {}) {
     if (!String(school.startDate || '').startsWith('2022-')) {
       issues.push('$.education[0].startDate must be 2022');
     }
-    if (!String(school.endDate || '').startsWith('2027-')) {
-      issues.push('$.education[0].endDate must be 2027');
+    if (!String(school.endDate || '').startsWith('2028-05-')) {
+      issues.push('$.education[0].endDate must be in May 2028');
     }
-    if (!String(school.studyType || '').includes('2027')) {
-      issues.push('$.education[0].studyType must include 2027');
+    if (!String(school.studyType || '').includes('expected May 2028')) {
+      issues.push('$.education[0].studyType must include expected May 2028');
     }
     checkUrl(school.url, '$.education[0].url', issues);
     checkDate(school.startDate, '$.education[0].startDate', issues);

@@ -42,7 +42,7 @@ Started programming at 10 with LEGO Mindstorms. Still happiest asking: *why does
 
 ## Student life
 
-Bachelor of Science in Computer Science at Eastern Washington University (2022-2027, expected). Coursework includes algorithms, computer architecture, C and UNIX, networks, and cybersecurity. Vice President of the Association for Computing Machinery chapter; hackathon and Capture The Flag wins; Eastern Washington University symposium poster on Wawona.
+Bachelor of Science in Computer Science at Eastern Washington University (expected May 2028). Coursework includes algorithms, computer architecture, C and UNIX, networks, and cybersecurity. Vice President of the Association for Computing Machinery chapter; hackathon and Capture The Flag wins; Eastern Washington University symposium poster on Wawona.
 
 ## Contact
 

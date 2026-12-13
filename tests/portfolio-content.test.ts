@@ -10,14 +10,14 @@ const astroConfig = readFileSync(path.join(root, 'astro.config.mjs'), 'utf8');
 const vercelConfig = JSON.parse(readFileSync(path.join(root, 'vercel.json'), 'utf8'));
 
 describe('education and papers', () => {
-  it('lists Eastern Washington University only, 2022-2027', () => {
+  it('lists Eastern Washington University only, with graduation expected May 2028', () => {
     expect(resume.education).toHaveLength(1);
     const school = resume.education[0];
     expect(school.institution).toBe('Eastern Washington University');
     expect(school.area).toBe('Computer Science');
     expect(school.startDate).toMatch(/^2022-/);
-    expect(school.endDate).toMatch(/^2027-/);
-    expect(school.studyType).toMatch(/2027/);
+    expect(school.endDate).toMatch(/^2028-05-/);
+    expect(school.studyType).toMatch(/expected May 2028/);
     expect(JSON.stringify(resume.education)).not.toMatch(/University of Montana/i);
   });
 
