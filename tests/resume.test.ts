@@ -60,7 +60,7 @@ describe('resume.json', () => {
 
   it('fails when prose is missing a closing period', () => {
     const resume = JSON.parse(readFileSync(resumePath, 'utf8'));
-    resume.projects[0].description = 'Native Wayland for macOS, iOS, and Android';
+    resume.projects[0].description = 'Rootless, portable Wayland compositor, iOS, and Android';
     resume.work[0].highlights[0] = 'Native Wayland compositor for macOS, iOS, and Android';
     const issues = validateResume(resume);
     expect(issues.some((row) => row.includes('description must end with a period'))).toBe(true);
@@ -92,7 +92,7 @@ describe('resume.json', () => {
       expect(hit, label).toBeTruthy();
       expect(hit?.x, label).toBe(left);
     }
-    const sub = runs.find((row) => row.text.startsWith('Native Wayland for macOS'));
+    const sub = runs.find((row) => row.text.startsWith('Rootless, portable Wayland compositor'));
     expect(sub?.x).toBe(indent);
   });
 

@@ -30,7 +30,7 @@ export function absoluteUrl(path = '/'): string {
 export function siteDescription(): string {
   return (
     resume.basics.summary ??
-    'Systems software engineer building Wayland compositors, macOS and iOS runtime tooling, and Nix-based infrastructure.'
+    'Systems software engineer building Wayland compositors, macOS and iOS runtime tooling, and Rust-based infrastructure.'
   );
 }
 
@@ -70,7 +70,7 @@ export function rootSeo(): SeoMeta {
 
 export function projectDocumentTitle(project: Pick<ProjectMeta, 'slug' | 'title'>): string {
   if (project.slug === 'wawona') {
-    return 'Wawona: native Wayland compositor for macOS';
+    return 'Wawona: rootless, portable Wayland compositor';
   }
   if (project.slug === 'whisperer') {
     return 'Whisperer: ChatGPT for Apple Watch';
@@ -89,6 +89,12 @@ export function projectKeywords(project: ProjectMeta): string[] {
       'macOS',
       'iOS',
       'Android',
+      'Wear OS',
+      'Linux',
+      'Windows',
+      'AsteroidOS',
+      'Exact UI',
+      'Rust',
       'Wawona',
       'Alex Spaulding',
     ];

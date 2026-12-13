@@ -2,8 +2,8 @@
 title: Wawona
 order: 1
 blurb: >-
-  Native Wayland compositor for macOS, iOS, and Android: nested Linux desktops,
-  Waypipe, and on-device shell.
+  Rootless, portable Wayland compositor with a shared Rust core, native host
+  backends, and Exact UI for platform-native interfaces.
 years: 2025-present
 images:
   - /wawona_slider/wawona_nested_plasma.avif
@@ -30,8 +30,10 @@ links:
     href: https://www.youtube.com/watch?v=PqGbxKLtnQg
 ---
 
-Wawona is a native Wayland compositor for macOS, iOS, and Android. It is not a virtual machine and not a remote-desktop wrapper: a shared Rust core composites Wayland clients with Metal and Vulkan backends, UniFFI bridges to platform UI, and a Nix-based cross-compile toolchain builds dependencies across targets. [Wawona Ports](https://github.com/Wawona/Ports) tracks build recipes, Darwin patches, and runtime checks for Wayland and X11 libraries and toolkits.
+Wawona is a rootless, portable Wayland compositor. Its shared Rust core composites Wayland clients. Each platform has a native compositor implementation that connects the Rust core to the host's native protocols through Wawona's API and ABI. Exact UI keeps the interface native to each platform. Wawona now uses Rust-based build infrastructure instead of Nix.
 
-You can nest full Linux desktops (Plasma, XFCE, COSMIC, sway, niri), forward remote apps with Waypipe, and run App Store-oriented on-device shell and userland work. Founded and led by Alex Spaulding. Open source under MIT.
+The project targets all Apple platforms, Android and Wear OS, the web, Windows, Linux on desktop and mobile, and AsteroidOS on watches. These are development targets, not a list of released builds.
+
+[Wawona Ports](https://github.com/Wawona/Ports) maintains build recipes, Darwin patches, and runtime checks for Wayland and X11 libraries and toolkits. Wawona was founded and is led by Alex Spaulding and is open source under the MIT license.
 
 On [Tech Over Tea](https://www.youtube.com/watch?v=PqGbxKLtnQg), Alex talks about building a Wayland compositor for macOS and iOS.

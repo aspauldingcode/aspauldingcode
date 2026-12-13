@@ -39,7 +39,7 @@ describe('SEO', () => {
     const whisperer = getProject('whisperer');
     expect(wawona).toBeTruthy();
     expect(whisperer).toBeTruthy();
-    expect(projectDocumentTitle(wawona!)).toMatch(/Wayland compositor for macOS/i);
+    expect(projectDocumentTitle(wawona!)).toMatch(/rootless, portable Wayland compositor/i);
     expect(projectDocumentTitle(whisperer!)).toMatch(/ChatGPT for Apple Watch/i);
     expect(projectJsonLd(wawona!).keywords).toMatch(/Wayland/);
     expect(projectJsonLd(whisperer!)['@type']).toBe('SoftwareApplication');
