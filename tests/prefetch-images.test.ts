@@ -1,34 +1,15 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { connectionBudget, warmPlan } from '@/lib/prefetchImages';
+import { connectionBudget } from '@/lib/prefetchImages';
 
 const root = path.resolve(__dirname, '..');
 
-const projects = [
-  { images: ['/a.avif', '/a2.avif'] },
-  { images: ['/b.avif'] },
-  { images: ['/a.avif', '/c.avif'] },
-];
-
-describe('image warm plan', () => {
+describe('image loading budgets', () => {
   it('skips background work on save-data and 2g', () => {
-    expect(connectionBudget({ saveData: true })).toEqual({
-      decodeHeroes: false,
-      concurrency: 1,
-    });
-    expect(connectionBudget({ effectiveType: '2g' })).toEqual({
-      decodeHeroes: false,
-      concurrency: 1,
-    });
-    expect(warmPlan(projects, connectionBudget({ saveData: true }))).toEqual([]);
-  });
-
-  it('warms only the unique covers', () => {
-    const budget = connectionBudget({});
-    expect(budget.decodeHeroes).toBe(true);
-    expect(budget.concurrency).toBe(2);
-    expect(warmPlan(projects, budget)).toEqual(['/a.avif', '/b.avif']);
+    for (const hints of [{ saveData: true }, { effectiveType: '2g' }]) {
+      expect(connectionBudget(hints)).toEqual({ decodeHeroes: false, concurrency: 1 });
+    }
   });
 
   it('uses one at a time on 3g or tight hardware', () => {
@@ -37,16 +18,24 @@ describe('image warm plan', () => {
     expect(connectionBudget({ deviceMemory: 2 }).concurrency).toBe(1);
   });
 
-  it('never sends the homepage warmer a list of secondary slides', () => {
-    const home = readFileSync(path.join(root, 'src/components/HomePage.astro'), 'utf8');
-    expect(home).toContain('images: p.images.slice(0, 1)');
-    const warm = readFileSync(path.join(root, 'src/scripts/image-warm.ts'), 'utf8');
-    expect(warm).toContain('warmPlan');
-    expect(warm).toContain('enqueueImages');
+  it('ships small thumbnails for every work cover', () => {
+    const work = path.join(root, 'content/work');
+    let bytes = 0;
+    for (const file of readdirSync(work).filter((file) => file.endsWith('.md'))) {
+      if (!/^images:\n  - .+/m.test(readFileSync(path.join(work, file), 'utf8'))) continue;
+      const thumb = path.join(root, 'public/work-thumb', file.replace(/\.md$/, '.avif'));
+      expect(existsSync(thumb), thumb).toBe(true);
+      bytes += statSync(thumb).size;
+    }
+    expect(bytes).toBeLessThan(25 * 1024);
+  });
+
+  it('keeps gallery image URLs inert while preparing work panes', () => {
     const route = readFileSync(path.join(root, 'src/scripts/work-route.ts'), 'utf8');
-    expect(route).toContain('paneImageSrcs');
-    expect(route).toContain('warmPane');
-    expect(route).not.toContain('enqueueImages(srcs.slice(1)');
-    expect(route).not.toMatch(/querySelectorAll\('img'\)\.forEach/);
+    const prepare = route.slice(route.indexOf('async function prepareSlug('), route.indexOf('export function openPreparedWork('));
+    expect(prepare).toContain("template.content.querySelectorAll<HTMLImageElement>('.carousel-img[src]:not(.carousel-peek)')");
+    expect(prepare.indexOf("img.removeAttribute('src')")).toBeLessThan(prepare.indexOf('wrap.append(template.content)'));
+    expect(prepare).not.toContain('enqueueImages(');
+    expect(route).toMatch(/function queuePaneHydrate[\s\S]+img\.src = img\.dataset\.parkedSrc/);
   });
 });

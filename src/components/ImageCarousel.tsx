@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { revealDecodedImage } from '@/lib/revealImage';
 
 type ImgSize = { w: number; h: number };
 
@@ -32,11 +33,13 @@ function stageAspect(sizes: ImgSize[]): ImgSize {
  */
 export default function ImageCarousel({
   images,
+  preview,
   alt,
   alts,
   sizes,
 }: {
   images: string[];
+  preview?: string;
   /** Fallback base name when `alts[i]` is missing. */
   alt: string;
   /** Per-image descriptive alt text (SEO). */
@@ -168,6 +171,10 @@ export default function ImageCarousel({
                   aria-label={`${i + 1} of ${count}`}
                   aria-hidden={multi && i !== index ? true : undefined}
                 >
+                  {i === 0 && preview && (
+                    <img src={preview} alt="" aria-hidden="true" className="carousel-img carousel-peek"
+                      width={dims.w} height={dims.h} decoding="async" />
+                  )}
                   <img
                     src={src}
                     alt={
@@ -178,6 +185,7 @@ export default function ImageCarousel({
                     height={dims.h}
                     className="carousel-img"
                     data-image-component="true"
+                    onLoad={i === 0 ? (event) => revealDecodedImage(event.currentTarget) : undefined}
                     loading={i === 0 ? 'eager' : 'lazy'}
                     fetchPriority={i === 0 ? 'high' : 'low'}
                     decoding="async"

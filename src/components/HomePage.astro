@@ -7,16 +7,11 @@ import PreparedPreviews from '@/components/PreparedPreviews.astro';
 import PrintButton from '@/components/PrintButton';
 import Section from '@/components/Section';
 import SiteFooter from '@/components/SiteFooter';
-import { getProjects } from '@/content/projects';
 import { homeModel } from '@/lib/homeData';
 import { portfolioPreviewLinks } from '@/lib/preparedPreviews';
 
 const { showHomeChrome = true } = Astro.props;
 const home = homeModel();
-const warmProjects = getProjects().map((p) => ({
-  slug: p.slug,
-  images: p.images.slice(0, 1),
-}));
 ---
 
 <div class="wrap">
@@ -99,10 +94,10 @@ const warmProjects = getProjects().map((p) => ({
     <ul class="projects">
       {
         home.galleryWork.map((project) => (
-          <li class="project-row" data-slug={project.slug}>
+          <li class="project-row" data-slug={project.slug} data-cover={project.cover}>
             <a href={`/work/${project.slug}`} class="project-thumb-link">
               <Image
-                src={project.thumb}
+                src={`/work-thumb/${project.slug}.avif`}
                 alt={project.thumbAlt}
                 width={116}
                 height={87}
@@ -216,12 +211,6 @@ const warmProjects = getProjects().map((p) => ({
 
 <PreparedPreviews links={portfolioPreviewLinks(home)} />
 
-<script
-  is:inline
-  type="application/json"
-  id="image-warm-data"
-  set:html={JSON.stringify(warmProjects)}
-/>
 <script>
   import '@/scripts/home';
 </script>

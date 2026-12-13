@@ -1106,6 +1106,22 @@ a.profile-card-head:focus-visible {
   overflow: hidden;
 }
 
+.carousel-peek { display: none; }
+[data-work-pane] .carousel-peek {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+
+[data-work-pane] .carousel-slide:has(.carousel-img[data-cover-ready]) .carousel-peek,
+.carousel-img[data-parked-src],
+[data-work-pane] .carousel-slide:first-child .carousel-img:not(.carousel-peek, [data-cover-ready]) {
+  visibility: hidden;
+}
+[data-work-pane] .carousel-slide:first-child .carousel-img[data-cover-ready] {
+  position: relative;
+}
+
 /* Letterbox in the fixed stage. */
 .carousel-img {
   width: 100% !important;

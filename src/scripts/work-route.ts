@@ -1,4 +1,5 @@
 import { canPrefetch, enqueueImages, paneImageSrcs } from '@/lib/prefetchImages';
+import { revealDecodedImage } from '@/lib/revealImage';
 import { CLOSE_WORK_EVENT } from '@/lib/hireIntent';
 import { cancelPreviewDock, capturePreviewDock, capturePreviewReturn, goToHireContact } from '@/lib/hireMeRuntime';
 import { VIEW_CLOSE_EVENT, VIEW_EVENT } from '@/lib/viewEvent';
@@ -19,7 +20,7 @@ import {
 } from '@/lib/workRoute';
 import { hydrateWorkIslands, retargetWorkIslands } from '@/scripts/hydrate-islands';
 import workSheet from '@/styles/work.css?url';
-import { workDocuments } from '@/lib/workDocuments';
+import { primeWorkCover, workDocuments } from '@/lib/workDocuments';
 
 const VIEW_PANE = 'view';
 const previewKey = (raw: string) => `view:${new URL(raw).href}`;
@@ -33,6 +34,18 @@ let homeTitle = '';
 let viewMounted = false;
 let navigation = 0;
 const initialHref = window.location.href;
+
+function warmNearbyProjects() {
+  if (!canPrefetch() || typeof IntersectionObserver === 'undefined') return;
+  const observer = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!(target instanceof HTMLElement) || !isIntersecting) continue;
+      observer.unobserve(target);
+      if (target.dataset.slug) void prepareSlug(target.dataset.slug);
+    }
+  }, { rootMargin: '720px 0px' });
+  document.querySelectorAll('.project-row[data-slug]').forEach((row) => observer.observe(row));
+}
 
 function knownSlugs(): string[] {
   const slugs = new Set<string>();
@@ -172,12 +185,6 @@ function syncChrome(slug: string | null, open: boolean, animateReturn = true) {
   });
 }
 
-function warmPane(pane: HTMLElement, urgent: boolean) {
-  const srcs = paneImageSrcs(pane);
-  if (!srcs.length) return;
-  enqueueImages(srcs.slice(0, 1), { decode: true, urgent });
-}
-
 function setPaneShown(pane: HTMLElement, show: boolean) {
   if (show) {
     pane.setAttribute('data-show', '');
@@ -195,6 +202,13 @@ function queuePaneHydrate(pane: HTMLElement) {
   if (pane.dataset.islands === 'ready' || pane.dataset.islands === 'busy') return;
   pane.dataset.islands = 'busy';
   const run = () => {
+    for (const img of pane.querySelectorAll<HTMLImageElement>('img[data-parked-src]')) {
+      if (img.closest('.carousel-slide:first-child')) {
+        img.addEventListener('load', () => revealDecodedImage(img), { once: true });
+      }
+      img.src = img.dataset.parkedSrc!;
+      delete img.dataset.parkedSrc;
+    }
     void hydrateWorkIslands(pane).finally(() => {
       pane.dataset.islands = 'ready';
     });
@@ -248,22 +262,25 @@ async function prepareSlug(slug: string, force = false): Promise<HTMLElement | n
       if (!html) return null;
       const detail = extractWorkDetail(html);
       if (!detail) return null;
-      const loaded = [...document.querySelectorAll('link[rel="stylesheet"]')].map(
-        (l) => l.href
-      );
+      const wrap = document.createElement('div');
+      wrap.dataset.workPane = slug;
+      const template = document.createElement('template');
+      template.innerHTML = detail.pane;
+      template.content.querySelectorAll('script, link[rel=preload][as=image]').forEach((el) => el.remove());
+      for (const img of template.content.querySelectorAll<HTMLImageElement>('.carousel-img[src]:not(.carousel-peek)')) {
+        img.dataset.parkedSrc = img.getAttribute('src')!;
+        img.removeAttribute('src');
+      }
+      wrap.append(template.content);
+      retargetWorkIslands(wrap);
+      const loaded = [...document.querySelectorAll('link[rel="stylesheet"]')].map((l) => l.href);
       await Promise.all(sheetsToInject(detail.stylesheets, loaded).map((href) => ensureSheet(href)));
       const host = cacheHost();
       if (!host) return null;
-      const wrap = document.createElement('div');
-      wrap.dataset.workPane = slug;
-      wrap.innerHTML = detail.pane;
-      wrap.querySelectorAll('script').forEach((el) => el.remove());
-      retargetWorkIslands(wrap);
       setPaneShown(wrap, false);
       host.append(wrap);
       panes.set(slug, wrap);
       titles.set(slug, detail.title);
-      warmPane(wrap, false);
       return wrap;
     } catch {
       return null;
@@ -278,20 +295,24 @@ async function prepareSlug(slug: string, force = false): Promise<HTMLElement | n
 
 export function openPreparedWork(slug: string, push: boolean) {
   const token = ++navigation;
-  if (push && window.location.pathname !== workPath(slug)) {
-    history.pushState({ [WORK_STATE]: slug }, '', workPath(slug));
-  }
-  if (showPrepared(slug)) {
-    const pane = panes.get(slug);
-    if (pane) {
-      warmPane(pane, true);
-      queuePaneHydrate(pane);
+  const path = workPath(slug);
+  const show = () => {
+    if (!showPrepared(slug)) return false;
+    if (push && window.location.pathname !== path) {
+      history.pushState({ [WORK_STATE]: slug }, '', path);
     }
+    return true;
+  };
+  if (show()) {
+    const pane = panes.get(slug);
+    if (pane) queuePaneHydrate(pane);
     return;
   }
+  void ensureSheet(workSheet);
   void prepareSlug(slug, true).then((pane) => {
-    if (token !== navigation || !pane || workSlugFromPathname(window.location.pathname) !== slug) return;
-    if (showPrepared(slug)) queuePaneHydrate(pane);
+    if (token !== navigation || (!push && workSlugFromPathname(window.location.pathname) !== slug)) return;
+    if (pane && show()) queuePaneHydrate(pane);
+    else if (push) window.location.assign(path);
   });
 }
 
@@ -490,7 +511,11 @@ function onIntent(event: Event) {
   const anchor = target.closest('a[href]');
   if (!(anchor instanceof HTMLAnchorElement)) return;
   const slug = workSlugFromHref(anchor.href, window.location.origin);
-  if (slug) void prepareSlug(slug, true);
+  if (slug) {
+    if (event.type !== 'pointerover') primeWorkCover(anchor);
+    void ensureSheet(workSheet);
+    void prepareSlug(slug, true);
+  }
   const raw = viewQueryFromHref(anchor.href, window.location.origin);
   if (raw) {
     const template = findPreviewTemplate(new URL(raw).href);
@@ -554,11 +579,10 @@ export function bootWorkRoute() {
   if (templates.length) {
     if (canPrefetch()) void ensureSheet(workSheet);
     for (const template of templates) preparePreviewPane(template);
-    const warm = () => {
-      for (const [key, pane] of panes) if (key.startsWith('view:')) warmPreviewImages(pane);
-    };
-    if (document.readyState === 'complete') warm();
-    else window.addEventListener('load', warm, { once: true });
+  }
+  if (startedOnHome) {
+    warmNearbyProjects();
+    return;
   }
   const slugs = knownSlugs();
   const first = initial ? [initial, ...slugs.filter((s) => s !== initial)] : slugs;

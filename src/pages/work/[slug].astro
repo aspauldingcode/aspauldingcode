@@ -1,6 +1,7 @@
 ---
 export const prerender = true;
 
+import { readFileSync } from 'node:fs';
 import workSheet from '@/styles/work.css?url';
 import covers from '@/assets/modernorange-covers.avif?inline';
 import BandPlayer from '@/components/BandPlayer';
@@ -37,6 +38,9 @@ if (!project) {
   return new Response(null, { status: 404 });
 }
 
+const coverPreview = project.images.length
+  ? `data:image/avif;base64,${readFileSync(`public/work-thumb/${project.slug}.avif`).toString('base64')}`
+  : undefined;
 const homeLabel = resume.basics.name;
 const heading = projectDocumentTitle(project);
 const sizes = project.images.map((src) => imageSize(src) ?? { w: 1600, h: 1200 });
@@ -81,6 +85,7 @@ const catalog = project.tracks?.map((track) => ({ ...track, coverSlot: coverSlot
         <ImageCarousel
           client:visible
           images={project.images}
+          preview={coverPreview}
           alts={alts}
           alt={project.title}
           sizes={sizes}

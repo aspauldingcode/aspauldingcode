@@ -30,3 +30,21 @@ export const workDocuments = createWorkDocuments(async (path) => {
     return null;
   }
 });
+
+// Start only the chosen full cover, in parallel with the document and CSS.
+const primedCovers = new Set<string>();
+export function primeWorkCover(anchor: HTMLAnchorElement) {
+  const src = anchor.closest<HTMLElement>('.project-row[data-cover]')?.dataset.cover;
+  if (!src || primedCovers.has(src)) return;
+  primedCovers.add(src);
+  const preload = document.createElement('link');
+  preload.rel = 'preload';
+  preload.as = 'image';
+  preload.href = src;
+  preload.fetchPriority = 'high';
+  preload.addEventListener('error', () => {
+    primedCovers.delete(src);
+    preload.remove();
+  }, { once: true });
+  document.head.append(preload);
+}

@@ -55,12 +55,6 @@ export function canPrefetch(): boolean {
   return connectionBudget(navHints()).decodeHeroes;
 }
 
-/** Only covers are speculative; the opened carousel handles its own slides. */
-export function warmPlan(projects: { images: string[] }[], budget: WarmBudget): string[] {
-  if (!budget.decodeHeroes) return [];
-  return [...new Set(projects.flatMap(({ images }) => images.slice(0, 1)).filter(Boolean))];
-}
-
 export function paneImageSrcs(root: ParentNode): string[] {
   const srcs: string[] = [];
   const seen = new Set<string>();

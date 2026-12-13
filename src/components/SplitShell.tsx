@@ -46,7 +46,7 @@ export default function SplitShell({ children, pathname }: { children: ReactNode
       })().catch(() => { started = false; });
     };
 
-    bootHome(main);
+    bootHome();
     window.scrollTo(0, 0);
     const detail = shell.current?.querySelector('.split-detail');
     if (detail instanceof HTMLElement) detail.scrollTop = 0;
