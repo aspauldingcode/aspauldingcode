@@ -11,7 +11,7 @@ import SiteFooter from '@/components/SiteFooter';
 import { getProjects } from '@/content/projects';
 import { HIRE_HREF } from '@/lib/hireIntent';
 import { homeModel } from '@/lib/homeData';
-import { isEwuHomePreview, viewHref } from '@/lib/viewHref';
+import { isEwuHomePreview } from '@/lib/viewHref';
 
 const home = homeModel();
 const ewuHref = home.education.find((ed) => ed.prefetch && isEwuHomePreview(ed.prefetch))?.prefetch;
@@ -183,11 +183,11 @@ const warmProjects = getProjects().map((p) => ({
 
   <Section title="GitHub">
     <p class="more github-profile-link">
-      <a href={viewHref(home.githubProfile)} data-prefetch-view={home.githubProfile}>
+      <a href={home.githubProfile} target="_blank" rel="noopener noreferrer">
         {home.githubProfileLabel}
       </a>
     </p>
-    <ContributionGraphPanel href={home.githubViewHref} />
+    <ContributionGraphPanel href={home.githubProfile} />
     <GitHubStats />
   </Section>
 
@@ -197,7 +197,7 @@ const warmProjects = getProjects().map((p) => ({
         home.profiles.map((profile) =>
           profile.url ? (
             <li>
-              <a href={viewHref(profile.url)} data-prefetch-view={profile.url}>
+              <a href={profile.url} target="_blank" rel="noopener noreferrer">
                 {profile.network}
               </a>
             </li>
