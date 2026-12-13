@@ -35,7 +35,7 @@ Started programming at 10 with LEGO Mindstorms. Still happiest asking: *why does
 
 ## Languages and stack
 
-**Day-to-day:** Objective-C · Swift · Rust · C  
+**Day-to-day:** Objective-C · Swift · Rust · C\
 **Also:** Nix · Python · Bash · Java · TypeScript (when the world insists)
 
 **Domains:** macOS and iOS internals · Mach-O / dyld · inter-process communication · compositors · continuous integration · Fastlane / TestFlight · Ghidra / LLDB
