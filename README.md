@@ -58,7 +58,7 @@ Bachelor of Science in Computer Science at Eastern Washington University (expect
 | Speed | 100 / 100 |
 | Frameworks | up to date |
 
-Search engine optimization (SEO) here is on-site only: unique `/work` HTML, www canonicals, robots, sitemap, and query-shaped titles. It is not a ranking guarantee and does not score LinkedIn, GitHub, or wawona.io. Speed is first-load JavaScript and CSS vs a static-first budget: homepage script is 22 KiB (Next.js was 427 KB). Frameworks are Astro, the Vercel adapter, React, and their current major line. A newer major is listed in CI, not a fail.
+Search engine optimization (SEO) here is on-site only: unique `/work` HTML, www canonicals, robots, sitemap, and query-shaped titles. It is not a ranking guarantee and does not score LinkedIn, GitHub, or wawona.io. Speed is first-load JavaScript and CSS vs a static-first budget: homepage script is 19 KiB (Next.js was 427 KB). Frameworks are Astro, the Vercel adapter, React, and their current major line. A newer major is listed in CI, not a fail.
 
 ---
 

@@ -36,7 +36,7 @@ Never place Experience, Selected work, Projects, Skills, Awards, GitHub, Links, 
 ## Notes
 
 - One Education entry: Eastern Washington University. Keep it linked (`viewHref` on the site).
-- Dates: **2022-2028** (started college in 2022, Bachelor of Science expected May 2028). Do not use the 2025 transfer year as `startDate`.
+- Dates: show **Expected May 2028** only. Omit the education start date from the public résumé and site.
 - Do not add the University of Montana as a school, transfer line, or second Education row on the homepage or PDF.
 - `resume.json` field order does not matter. Render order in `HomePage.astro` and `scripts/export-resume.mjs` does.
 - Copy can still lead with systems / Wawona. Section order still starts with Education.

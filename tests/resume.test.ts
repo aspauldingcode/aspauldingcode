@@ -1,3 +1,4 @@
+import { expectedGraduation } from '../src/lib/educationDate.mjs';
 import { inflateSync } from 'node:zlib';
 import { existsSync, readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import os from 'node:os';
@@ -40,6 +41,14 @@ describe('resume.json', () => {
     const issues = validateResume(resume);
     expect(issues.some((row) => row.includes('not a JSON Resume'))).toBe(true);
     expect(issues.some((row) => row.includes('omit empty date'))).toBe(true);
+  });
+
+  it('keeps a start date out of the public education section', () => {
+    const resume = JSON.parse(readFileSync(resumePath, 'utf8'));
+    expect(expectedGraduation(resume.education[0].endDate)).toBe('Expected May 2028');
+    expect(resume.education[0]).not.toHaveProperty('startDate');
+    resume.education[0].startDate = '2000-01-01';
+    expect(validateResume(resume)).toContain('$.education[0].startDate must be omitted from the public resume');
   });
 
   it('fails when education or University of Montana drift', () => {

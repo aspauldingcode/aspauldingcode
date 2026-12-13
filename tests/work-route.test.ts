@@ -174,7 +174,7 @@ describe('work route', () => {
     expect(globals).toContain(
       'html:has(.split-shell[data-home-shell]:not([data-open]))'
     );
-    expect(css).toMatch(/@media \(min-width: 64rem\) \{[^@]*padding-top: calc\(var\(--hire-chrome/);
+    expect(css).not.toContain('--hire-chrome');
     expect(globals).not.toContain('--hire-chrome');
     expect(route).toContain("classList.toggle('work-open'");
     expect(globals).toContain('content-visibility: hidden');
