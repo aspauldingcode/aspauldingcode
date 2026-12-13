@@ -24,8 +24,14 @@ links:
     href: https://github.com/Wawona/Wawona
   - label: wawona.io
     href: https://wawona.io
+  - label: Wawona Ports
+    href: https://github.com/Wawona/Ports
+  - label: Tech Over Tea interview
+    href: https://www.youtube.com/watch?v=PqGbxKLtnQg
 ---
 
-Wawona is a native Wayland compositor for macOS, iOS, and Android. It is not a virtual machine and not a remote-desktop wrapper: a shared Rust core composites Wayland clients with Metal and Vulkan backends, UniFFI bridges to platform UI, and a Nix-based cross-compile toolchain across the Wawona org (`wwn-*` ports for graphics, shell, SSH, and more).
+Wawona is a native Wayland compositor for macOS, iOS, and Android. It is not a virtual machine and not a remote-desktop wrapper: a shared Rust core composites Wayland clients with Metal and Vulkan backends, UniFFI bridges to platform UI, and a Nix-based cross-compile toolchain builds dependencies across targets. [Wawona Ports](https://github.com/Wawona/Ports) tracks build recipes, Darwin patches, and runtime checks for Wayland and X11 libraries and toolkits.
 
 You can nest full Linux desktops (Plasma, XFCE, COSMIC, sway, niri), forward remote apps with Waypipe, and run App Store-oriented on-device shell and userland work. Founded and led by Alex Spaulding. Open source under MIT.
+
+On [Tech Over Tea](https://www.youtube.com/watch?v=PqGbxKLtnQg), Alex talks about building a Wayland compositor for macOS and iOS.

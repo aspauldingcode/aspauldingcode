@@ -3,19 +3,13 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { MusicTrack } from '@/content/types';
 import type Hls from 'hls.js';
+import { createPreviewLoader, type PreviewRow } from '@/lib/trackPreview';
 
 type Track = MusicTrack & {
   streamUrl: string | null;
   coverUrl: string | null;
   /** null = loading, true = playable, false = unavailable */
   ready: boolean | null;
-};
-
-type ApiTrack = {
-  id?: string;
-  uri?: string;
-  manifest?: string;
-  coverUrl?: string;
 };
 
 /**
@@ -56,12 +50,7 @@ function reduce(state: Playback, event: Ev): Playback {
   }
 }
 
-function toTrack(base: MusicTrack, api?: ApiTrack): Track {
-  // No API row yet → still loading, not permanently unavailable.
-  if (!api) {
-    return { ...base, streamUrl: null, coverUrl: null, ready: null };
-  }
-
+function toTrack(base: MusicTrack, api: PreviewRow): Track {
   let streamUrl: string | null = null;
   if (typeof api.uri === 'string' && api.uri) {
     streamUrl = api.uri;
@@ -101,62 +90,51 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
     error: '',
   });
   const seekRef = useRef<HTMLInputElement>(null);
-  tracksRef.current = tracks;
+  const loaderRef = useRef<ReturnType<typeof createPreviewLoader> | null>(null);
+  const loadSignalRef = useRef<AbortSignal | undefined>(undefined);
+  const trackRequestsRef = useRef(new Map<string, Promise<Track>>());
   indexRef.current = playback.index;
 
+  const resolveTrack = useCallback((base: MusicTrack): Promise<Track> => {
+    const prior = tracksRef.current.find((track) => track.id === base.id);
+    if (prior?.streamUrl) return Promise.resolve(prior);
+    const requests = trackRequestsRef.current;
+    const existing = requests.get(base.id);
+    if (existing) return existing;
+    const signal = loadSignalRef.current;
+    const load = (loaderRef.current ??= createPreviewLoader());
+    const pending = load(base.id, signal).then((row) => {
+      if (signal?.aborted) throw new Error('Preview request canceled');
+      const track = toTrack(base, row);
+      if (track.streamUrl?.startsWith('blob:')) blobsRef.current.push(track.streamUrl);
+      const updated = tracksRef.current.map((item) => item.id === base.id ? track : item);
+      tracksRef.current = updated;
+      setTracks(updated);
+      return track;
+    }).finally(() => requests.delete(base.id));
+    requests.set(base.id, pending);
+    return pending;
+  }, []);
+
   useEffect(() => {
-    let cancelled = false;
-    const ids = catalog.map((t) => t.id);
-    if (!ids.length) return;
-
-    const load = async (idList: string[]) => {
-      const res = await fetch(
-        `/api/tidal-tracks?ids=${encodeURIComponent(idList.join(','))}`
-      ).catch(() => null);
-      if (!res?.ok || cancelled) return null;
-      const data = (await res.json()) as { tracks?: ApiTrack[] };
-      return new Map(
-        (data.tracks ?? [])
-          .filter((t): t is ApiTrack & { id: string } => typeof t.id === 'string')
-          .map((t) => [t.id, t])
-      );
-    };
-
-    void (async () => {
-      const map = await load(ids);
-      if (!map || cancelled) return;
-
-      // Retry only tracks that came back without a stream.
-      const missing = ids.filter((id) => {
-        const row = map.get(id);
-        return !row || (!(typeof row.uri === 'string' && row.uri) && !(typeof row.manifest === 'string' && row.manifest));
-      });
-      if (missing.length) {
-        await new Promise((r) => setTimeout(r, 500));
-        const retry = await load(missing);
-        if (retry && !cancelled) {
-          for (const [id, row] of retry) map.set(id, row);
-        }
-      }
-
-      if (cancelled) return;
-      setTracks(
-        catalog.map((base) => {
-          const track = toTrack(base, map.get(base.id));
-          if (track.streamUrl?.startsWith('blob:')) blobsRef.current.push(track.streamUrl);
-          return track;
-        })
-      );
-    })();
+    const controller = new AbortController();
+    loadSignalRef.current = controller.signal;
+    loaderRef.current = createPreviewLoader();
+    trackRequestsRef.current = new Map();
+    const initial = catalog.map((track) => ({ ...track, streamUrl: null, coverUrl: null, ready: null }));
+    tracksRef.current = initial;
+    setTracks(initial);
+    if (initial[0]) void resolveTrack(initial[0]).catch(() => undefined);
 
     return () => {
-      cancelled = true;
+      ++genRef.current;
+      controller.abort();
       hlsRef.current?.destroy();
       hlsRef.current = null;
       blobsRef.current.forEach((url) => URL.revokeObjectURL(url));
       blobsRef.current = [];
     };
-  }, [catalog]);
+  }, [catalog, resolveTrack]);
 
   function writeSeek(time: number, dur: number) {
     const seek = seekRef.current;
@@ -166,7 +144,7 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
     if (!seek.matches(':active')) seek.value = String(Math.min(time, max));
   }
 
-  const attach = useCallback(async (url: string) => {
+  const attach = useCallback(async (url: string, generation: number) => {
     const audio = audioRef.current;
     if (!audio) return;
 
@@ -180,6 +158,7 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
     }
 
     const { default: Hls } = await import('hls.js');
+    if (generation !== genRef.current) return;
     if (!Hls.isSupported()) {
       audio.src = url;
       return;
@@ -199,31 +178,39 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
 
   const playAt = useCallback(
     async (i: number, quiet = false) => {
-      const track = tracksRef.current[i];
-      if (!track?.streamUrl || !track.ready) {
-        if (!quiet) dispatch({ type: 'fail', error: 'Preview unavailable for this track.' });
-        return;
-      }
-
+      const selected = tracksRef.current[i];
+      if (!selected) return;
       const gen = ++genRef.current;
       dispatch({ type: 'load', index: i });
+      audioRef.current?.pause();
       writeSeek(0, Number(seekRef.current?.max) || 0);
 
       try {
-        await attach(track.streamUrl);
+        const track = selected.streamUrl ? selected : await resolveTrack(selected);
+        if (gen !== genRef.current) return;
+        if (!track.streamUrl) {
+          dispatch(quiet ? { type: 'stop' } : { type: 'fail', error: 'Preview unavailable for this track.' });
+          return;
+        }
+        await attach(track.streamUrl, gen);
         if (gen !== genRef.current) return;
         const audio = audioRef.current;
         if (!audio) return;
         audio.currentTime = 0;
         await audio.play();
         if (gen === genRef.current) dispatch({ type: 'playing' });
-      } catch {
+      } catch (error) {
         if (gen !== genRef.current) return;
         if (quiet) dispatch({ type: 'stop' });
-        else dispatch({ type: 'fail', error: 'Could not start playback. Tap play again.' });
+        else dispatch({
+          type: 'fail',
+          error: error instanceof DOMException && error.name === 'NotAllowedError'
+            ? 'Preview ready. Tap Play to start.'
+            : 'Could not start the preview. Tap Play to retry.',
+        });
       }
     },
-    [attach]
+    [attach, resolveTrack]
   );
 
   playRef.current = playAt;
@@ -233,7 +220,7 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
     let i = indexRef.current;
     for (let n = 0; n < list.length; n++) {
       i = (i + dir + list.length) % list.length;
-      if (list[i]?.ready && list[i]?.streamUrl) {
+      if (list[i] && list[i].ready !== false) {
         void playAt(i);
         return;
       }
@@ -243,7 +230,7 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
 
   async function toggle() {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio || playback.phase === 'loading') return;
     if (playback.phase === 'playing') {
       audio.pause();
       return;
@@ -277,7 +264,7 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
           const start = indexRef.current;
           for (let n = 1; n <= list.length; n++) {
             const i = (start + n) % list.length;
-            if (list[i]?.ready && list[i]?.streamUrl) {
+            if (list[i] && list[i].ready !== false) {
               void playRef.current(i, true);
               return;
             }
@@ -303,7 +290,8 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
           type="button"
           className="ctrl ctrl-wide"
           onClick={() => void toggle()}
-          aria-label={playback.phase === 'playing' ? 'Pause' : 'Play'}
+          disabled={playback.phase === 'loading'}
+          aria-label={playback.phase === 'playing' ? 'Pause' : playback.phase === 'loading' ? 'Loading preview' : 'Play'}
         >
           {playback.phase === 'playing' ? (
             <>
@@ -317,7 +305,7 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
               <span className="nf" aria-hidden>
                 󰐊
               </span>
-              <span>Play</span>
+              <span>{playback.phase === 'loading' ? 'Loading…' : 'Play'}</span>
             </>
           )}
         </button>
@@ -362,7 +350,6 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
             <button
               type="button"
               className={i === playback.index ? 'active' : ''}
-              disabled={track.ready === false}
               onClick={() => void playAt(i)}
             >
               {track.title}
@@ -374,7 +361,6 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
                   </span>
                 </>
               ) : null}
-              {track.ready === null ? ' ...' : ''}
               {track.ready === false ? ' (n/a)' : ''}
             </button>
           </li>
