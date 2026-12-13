@@ -34,9 +34,9 @@ describe('education and papers', () => {
     const school = resume.education[0];
     expect(school.institution).toBe('Eastern Washington University');
     expect(school.area).toBe('Computer Science');
-    expect(school.startDate).toMatch(/^2022-/);
+    expect(school).not.toHaveProperty('startDate');
     expect(school.endDate).toMatch(/^2028-05-/);
-    expect(school.studyType).toMatch(/expected May 2028/);
+    expect(school.studyType).toBe('Bachelor of Science');
     expect(JSON.stringify(resume.education)).not.toMatch(/University of Montana/i);
   });
 

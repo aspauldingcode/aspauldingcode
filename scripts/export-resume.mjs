@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import PDFDocument from 'pdfkit';
+import { expectedGraduation } from '../src/lib/educationDate.mjs';
 import {
   publicResumePdfPath,
   removeStaleResumePdfs,
@@ -202,7 +203,7 @@ function writePdf(resume) {
         const left = [ed.studyType, ed.area, ed.institution]
           .filter(Boolean)
           .join(', ');
-        entryHead(left, yearRange(ed.startDate, ed.endDate));
+        entryHead(left, expectedGraduation(ed.endDate));
         if (ed.score) {
           atLeft();
           doc.font('Helvetica').fontSize(9).fillColor(muted).text(`GPA ${ed.score}`, leftX, doc.y, {

@@ -149,17 +149,16 @@ export function validateResume(resume, opts = {}) {
     if (school.area !== 'Computer Science') {
       issues.push('$.education[0].area must be Computer Science');
     }
-    if (!String(school.startDate || '').startsWith('2022-')) {
-      issues.push('$.education[0].startDate must be 2022');
+    if (Object.hasOwn(school, 'startDate')) {
+      issues.push('$.education[0].startDate must be omitted from the public resume');
     }
     if (!String(school.endDate || '').startsWith('2028-05-')) {
       issues.push('$.education[0].endDate must be in May 2028');
     }
-    if (!String(school.studyType || '').includes('expected May 2028')) {
-      issues.push('$.education[0].studyType must include expected May 2028');
+    if (school.studyType !== 'Bachelor of Science') {
+      issues.push('$.education[0].studyType must contain only the degree');
     }
     checkUrl(school.url, '$.education[0].url', issues);
-    checkDate(school.startDate, '$.education[0].startDate', issues);
     checkDate(school.endDate, '$.education[0].endDate', issues);
   }
 

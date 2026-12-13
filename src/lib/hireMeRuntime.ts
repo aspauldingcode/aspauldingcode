@@ -21,11 +21,6 @@ export function goToHireContact(event: Event) {
   scheduleScrollToHomeSection('contact');
 }
 
-function scrollTop(main: Element | null) {
-  const pane = main instanceof HTMLElement ? main.scrollTop : 0;
-  return Math.max(pane, window.scrollY);
-}
-
 function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t;
 }
@@ -71,30 +66,21 @@ export function initHireMe(els: HireMeEls): () => void {
   const heroRow = hero?.closest('.hero-name');
   const flyHireEl = flyHire;
 
-  const shellEl = () => {
-    const el = document.querySelector('.split-shell');
-    return el instanceof HTMLElement ? el : null;
-  };
-  const mainEl = () => {
-    const el = document.querySelector('.split-main');
-    return el instanceof HTMLElement ? el : null;
-  };
-  const wrapEl = () => {
-    const main = mainEl();
-    const el = main?.querySelector('.wrap') ?? document.querySelector('.wrap');
-    return el instanceof HTMLElement ? el : null;
-  };
+  // This is the actual homepage; direct routes do not render this component.
+  const wrap = hero?.closest('.wrap');
   if (
     !(dest instanceof HTMLElement) ||
     !(bar instanceof HTMLElement) ||
     !(flyName instanceof HTMLElement) ||
     !(flyHireEl instanceof HTMLElement) ||
     !(hero instanceof HTMLElement) ||
-    !(heroRow instanceof HTMLElement)
+    !(heroRow instanceof HTMLElement) ||
+    !(wrap instanceof HTMLElement)
   ) {
     return () => {};
   }
 
+  const homeWrap = wrap;
   const hostEl = host;
   const destLeadEl = destLead;
   const destEl = dest;
@@ -107,20 +93,11 @@ export function initHireMe(els: HireMeEls): () => void {
   const heroEl = hero;
   const heroRowEl = heroRow;
 
-  const narrow = window.matchMedia('(max-width: 63.999rem)');
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let phase = -1;
-  let restGap = 1;
   let raf = 0;
-  let settle = 0;
-  let scrolling = false;
-  let destBox: Box | null = null;
-  let destHireBox: Box | null = null;
-  let wasDetail = false;
-  let pinnedLeft = '';
-  let pinnedWidth = '';
+  let geometry: { from: Box; to: Box; hire: Box; toHire: Box; distance: number } | null = null;
   let stackBarW = -1;
-  let chromeH = '';
 
   const probe = document.createElement('p');
   probe.className = 'hire-bar-copy';
@@ -137,16 +114,6 @@ export function initHireMe(els: HireMeEls): () => void {
     'position:fixed;left:0;top:0;width:0;height:0;overflow:hidden;clip-path:inset(50%);pointer-events:none;';
   measure.append(probe);
   document.body.append(measure);
-
-  const columnOpen = () => Boolean(shellEl()?.hasAttribute('data-open'));
-  const overlayOpen = () => {
-    const shell = shellEl();
-    return Boolean(shell?.hasAttribute('data-home-shell') && shell.hasAttribute('data-open'));
-  };
-
-  // Narrow detail routes have their own in-flow header; only the wide overlay
-  // needs the floating hire bar or its measured height.
-  const mobileDetailOpen = () => narrow.matches && columnOpen();
 
   function countLines(el: HTMLElement) {
     const range = document.createRange();
@@ -179,66 +146,19 @@ export function initHireMe(els: HireMeEls): () => void {
     hostEl.classList.toggle('is-stack', stack);
   }
 
-  function pinWrap() {
-    if (overlayOpen()) {
-      const pane = document.querySelector('[data-work-pane][data-show]');
-      const workWrap = pane?.querySelector('.wrap');
-      if (workWrap instanceof HTMLElement && workWrap.clientWidth >= 2) return workWrap;
-    }
-    return wrapEl();
-  }
-
-  function pin() {
-    if (mobileDetailOpen()) return;
-    hostEl.hidden = false;
-    const main = mainEl();
-    const wrap = pinWrap();
-    const wrapBox = wrap && wrap.clientWidth >= 2 ? wrap.getBoundingClientRect() : null;
-    const { left, width } = hireBarPin(
-      wrapBox ? { left: wrapBox.left, width: wrapBox.width } : null,
-      main && main.clientWidth >= 2
-        ? { left: main.getBoundingClientRect().left, width: main.clientWidth }
-        : null,
-      overlayOpen()
-    );
-    if (pinnedLeft !== left) {
-      pinnedLeft = left;
-      hostEl.style.left = left;
-    }
-    if (pinnedWidth !== width) {
-      pinnedWidth = width;
-      hostEl.style.width = width;
-    }
+  function measureGeometry(scroll: number) {
+    const { left, width } = hireBarPin(boxOf(homeWrap), null, false);
+    if (hostEl.style.left !== left) hostEl.style.left = left;
+    if (hostEl.style.width !== width) hostEl.style.width = width;
     syncStack();
-    writeChrome();
-  }
-
-  function rowHeight(el: Element | null) {
-    if (!(el instanceof HTMLElement)) return 0;
-    if (getComputedStyle(el).display === 'none') return 0;
-    return el.offsetHeight;
-  }
-
-  function writeChrome() {
-    if (narrow.matches || !overlayOpen() || !hostEl.classList.contains('is-on')) {
-      if (!chromeH) return;
-      chromeH = '';
-      document.documentElement.style.removeProperty('--hire-chrome');
-      return;
-    }
-    const h = Math.min(rowHeight(barEl), 220);
-    const next = h > 8 ? `${h}px` : '';
-    if (next === chromeH) return;
-    chromeH = next;
-    if (next) document.documentElement.style.setProperty('--hire-chrome', next);
-    else document.documentElement.style.removeProperty('--hire-chrome');
-  }
-
-  function measureRest() {
-    pin();
-    const a = heroEl.getBoundingClientRect();
-    const destNow = readDest();
-    if (a.width > 2 && destNow) restGap = Math.max(a.top - destNow.to.top, 1);
+    const from = boxOf(heroEl);
+    const to = boxOf(destEl);
+    if (from.width < 2 || to.width < 2) return null;
+    from.top += scroll;
+    return {
+      from, to, hire: boxOf(heroHireEl), toHire: boxOf(destHireEl),
+      distance: Math.max(1, from.top - to.top),
+    };
   }
 
   function setPhase(next: number) {
@@ -258,24 +178,14 @@ export function initHireMe(els: HireMeEls): () => void {
     }
   }
 
-  function readDest() {
-    const to = boxOf(destEl);
-    const hire = boxOf(destHireEl);
-    if (to.width > 2) {
-      destBox = to;
-      destHireBox = hire;
-    }
-    return destBox && destHireBox ? { to: destBox, hire: destHireBox } : null;
-  }
-
   /** One t drives name and Hire me. Scroll keeps Y on the live title. */
   function place(
     t: number,
     from: Box,
+    scroll: number,
     to: Box,
     fromHire: Box,
-    toHire: Box,
-    stickY = false
+    toHire: Box
   ) {
     if (from.width < 2 || to.width < 2) return;
     const u = Math.min(1, Math.max(0, t));
@@ -286,7 +196,7 @@ export function initHireMe(els: HireMeEls): () => void {
       u
     );
     flyEl.style.transform = `translate3d(${lerp(from.left, to.left, u)}px,${
-      stickY ? from.top : lerp(from.top, to.top, u)
+      from.top - scroll
     }px,0)`;
     flyNameEl.style.transform = `scale(${scale})`;
     flyHireNode.style.transform = `translate3d(${from.width * scale + gap}px,${
@@ -295,156 +205,57 @@ export function initHireMe(els: HireMeEls): () => void {
   }
 
   function sync() {
-    if (mobileDetailOpen()) {
+    raf = 0;
+    if (document.body.classList.contains('work-open')) return;
+    const scroll = Math.max(0, window.scrollY);
+    geometry ??= measureGeometry(scroll);
+    if (!geometry || scroll <= 1 || (motion.matches && scroll < geometry.distance)) {
       setPhase(IDLE);
-      writeChrome();
-      return;
-    }
-    pin();
-
-    if (overlayOpen()) {
-      wasDetail = true;
-      if (phase !== DOCKED) setPhase(DOCKED);
-      writeChrome();
-      return;
-    }
-    if (wasDetail) wasDetail = false;
-
-    const st = scrollTop(mainEl());
-    if (st <= 1) {
-      if (phase !== IDLE) {
-        setPhase(IDLE);
-        measureRest();
-      }
-      return;
-    }
-    const from = boxOf(heroEl);
-    const destNow = readDest();
-    if (!destNow || from.width < 2) return;
-    const { to, hire: toHire } = destNow;
-    if (motion.matches && from.top > to.top) {
-      if (phase !== IDLE) {
-        setPhase(IDLE);
-        measureRest();
-      }
-      return;
-    }
-    if (from.top <= to.top) {
+    } else if (scroll >= geometry.distance) {
       setPhase(DOCKED);
-      return;
+    } else {
+      const { from, to, hire, toHire, distance } = geometry;
+      place(scroll / distance, from, scroll, to, hire, toHire);
+      setPhase(TRAVEL);
     }
-    if (motion.matches) {
-      if (phase !== IDLE) setPhase(IDLE);
-      return;
-    }
-    const t = Math.min(1, Math.max(0, 1 - (from.top - to.top) / restGap));
-    if (t <= 0) {
-      if (phase !== IDLE) {
-        setPhase(IDLE);
-        measureRest();
-      }
-      return;
-    }
-    setPhase(TRAVEL);
-    place(t, from, to, boxOf(heroHireEl), toHire, true);
   }
 
   function onScroll() {
-    scrolling = true;
-    window.clearTimeout(settle);
-    settle = window.setTimeout(() => {
-      scrolling = false;
-      sync();
-    }, 120);
-    if (raf) return;
-    const tick = () => {
-      sync();
-      raf = scrolling ? requestAnimationFrame(tick) : 0;
-    };
-    raf = requestAnimationFrame(tick);
+    if (!raf) raf = requestAnimationFrame(sync);
   }
 
   function onResize() {
+    geometry = null;
     stackBarW = -1;
-    pinnedLeft = '';
-    pinnedWidth = '';
-    destBox = null;
-    destHireBox = null;
-    measureRest();
-    sync();
+    onScroll();
   }
 
-  let listenedMain: HTMLElement | null = null;
-  let observedShell: HTMLElement | null = null;
-  const mo = new MutationObserver(sync);
   const ro = new ResizeObserver(onResize);
-  const chromeRo = new ResizeObserver(() => writeChrome());
+  for (const element of [wrap, heroEl, heroHireEl, destEl, destHireEl]) ro.observe(element);
 
-  function bindShell() {
-    const shell = shellEl();
-    const main = mainEl();
-    const wrap = wrapEl();
-    if (shell && shell !== observedShell) {
-      mo.disconnect();
-      mo.observe(shell, {
-        attributes: true,
-        attributeFilter: ['data-open', 'data-home-shell'],
-      });
-      observedShell = shell;
-    }
-    if (main !== listenedMain) {
-      if (listenedMain) {
-        listenedMain.removeEventListener('scroll', onScroll);
-        listenedMain.removeEventListener('scrollend', onScroll);
-        ro.unobserve(listenedMain);
-      }
-      listenedMain = main;
-      if (main) {
-        main.addEventListener('scroll', onScroll, { passive: true });
-        main.addEventListener('scrollend', onScroll, { passive: true });
-        ro.observe(main);
-      }
-    }
-    if (wrap) ro.observe(wrap);
-    const workWrap = pinWrap();
-    if (workWrap && workWrap !== wrap) ro.observe(workWrap);
-  }
-
-  measureRest();
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('scrollend', onScroll, { passive: true });
-  window.addEventListener('resize', onResize, { passive: true });
-  narrow.addEventListener('change', sync);
-  chromeRo.observe(hostEl);
-  bindShell();
-  const bodyMo = new MutationObserver(() => {
-    bindShell();
+  // Route chrome is switched by CSS. Restore the homepage's scroll phase before
+  // the next paint; never measure a bar while the detail pane is covering it.
+  const routeMo = new MutationObserver(() => {
+    if (raf) cancelAnimationFrame(raf);
     sync();
   });
-  bodyMo.observe(document.body, { childList: true });
+  routeMo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onResize, { passive: true });
+  motion.addEventListener('change', onScroll);
   const fonts = document.fonts;
-  fonts?.ready.then(() => {
-    stackBarW = -1;
-    syncStack();
-  });
+  fonts?.addEventListener('loadingdone', onResize);
   sync();
 
   return () => {
     cancelAnimationFrame(raf);
-    window.clearTimeout(settle);
     window.removeEventListener('scroll', onScroll);
-    window.removeEventListener('scrollend', onScroll);
-    if (listenedMain) {
-      listenedMain.removeEventListener('scroll', onScroll);
-      listenedMain.removeEventListener('scrollend', onScroll);
-    }
     window.removeEventListener('resize', onResize);
-    narrow.removeEventListener('change', sync);
-    mo.disconnect();
-    bodyMo.disconnect();
+    motion.removeEventListener('change', onScroll);
+    fonts?.removeEventListener('loadingdone', onResize);
+    routeMo.disconnect();
     ro.disconnect();
-    chromeRo.disconnect();
-    document.documentElement.style.removeProperty('--hire-chrome');
     measure.remove();
     heroRowEl.classList.remove('is-group-hidden');
   };

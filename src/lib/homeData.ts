@@ -1,3 +1,4 @@
+import { expectedGraduation } from './educationDate.mjs';
 import { getProject } from '@/content/projects';
 import {
   alsoSeeSlugs,
@@ -114,10 +115,10 @@ export function homeModel(): HomeModel {
   const education = (resume.education ?? []).map((ed) => ({
     institution: ed.institution,
     href: ed.url ? viewHref(ed.url) : undefined,
-    when: formatYearRange(ed.startDate, ed.endDate),
+    when: expectedGraduation(ed.endDate),
     line: [ed.studyType, ed.area].filter(Boolean).join(', '),
     score: ed.score,
-    key: `${ed.institution}-${ed.startDate}`,
+    key: ed.institution,
   }));
 
   const experience = (resume.work ?? []).map((job) => ({

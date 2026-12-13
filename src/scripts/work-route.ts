@@ -89,7 +89,7 @@ function ensureShell(): HTMLElement | null {
   const cache = document.createElement('div');
   cache.className = 'split-detail-slot';
   cache.setAttribute('data-work-cache', '');
-  const header = document.querySelector<HTMLTemplateElement>('template[data-mobile-detail-header]');
+  const header = document.querySelector<HTMLTemplateElement>('template[data-detail-header]');
   if (header) detail.append(header.content.cloneNode(true));
   detail.append(cache);
   const kids = [...document.body.childNodes];
@@ -140,7 +140,8 @@ function syncChrome(slug: string | null, open: boolean) {
     shell.removeAttribute('data-open');
     delete shell.dataset.active;
   }
-  if (shell.hasAttribute('data-home-shell')) {
+  const homeShell = shell.hasAttribute('data-home-shell');
+  if (homeShell) {
     document.documentElement.classList.toggle('work-open', open);
     document.body.classList.toggle('work-open', open);
   }
@@ -149,7 +150,7 @@ function syncChrome(slug: string | null, open: boolean) {
   const detail = shell.querySelector('.split-detail');
   const narrow = window.matchMedia('(max-width: 63.999rem)');
   if (main instanceof HTMLElement) {
-    const hide = open && narrow.matches;
+    const hide = open && (homeShell || narrow.matches);
     main.toggleAttribute('inert', hide);
     if (hide) main.setAttribute('aria-hidden', 'true');
     else main.removeAttribute('aria-hidden');
@@ -463,7 +464,8 @@ function onClick(event: Event) {
     url.pathname === '/' &&
     !event.defaultPrevented &&
     event.button === 0 &&
-    !event.metaKey &&
+    !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey &&
+    anchor.target !== '_blank' && !anchor.hasAttribute('download') &&
     document.querySelector('.split-shell[data-open]')
   ) {
     event.preventDefault();

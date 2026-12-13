@@ -14,7 +14,7 @@ When editing profile README, `resume.json`, homepage copy, or project blurbs:
 - Homepage / bio one-liner: systems software · Apple platforms · Eastern Washington University
 - Resume `basics.label`: systems / compositors / Apple platforms; never Front-End
 - **Section order:** Education first, then Experience, then Selected work / Projects. See `education-first.mdc`.
-- Education copy: Eastern Washington University only, 2022-2028, expected May 2028. Do not name the University of Montana or say transfer on Education.
+- Education copy: Eastern Washington University only, **Expected May 2028**. Omit the start date and transfer details.
 
 ## Featured projects on the site
 

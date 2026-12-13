@@ -5,7 +5,7 @@ import ContributionGraphPanel from '@/components/ContributionGraphPanel.astro';
 import GitHubStats from '@/components/GitHubStats';
 import PreparedPreviews from '@/components/PreparedPreviews.astro';
 import HireBar from '@/components/HireBar.astro';
-import MobileDetailHeader from '@/components/MobileDetailHeader';
+import DetailHeader from '@/components/DetailHeader';
 import PrintButton from '@/components/PrintButton';
 import Section from '@/components/Section';
 import SiteFooter from '@/components/SiteFooter';
@@ -14,6 +14,7 @@ import { HIRE_HREF } from '@/lib/hireIntent';
 import { homeModel } from '@/lib/homeData';
 import { portfolioPreviewLinks } from '@/lib/preparedPreviews';
 
+const { showHomeChrome = true } = Astro.props;
 const home = homeModel();
 const warmProjects = getProjects().map((p) => ({
   slug: p.slug,
@@ -219,8 +220,8 @@ const warmProjects = getProjects().map((p) => ({
   <SiteFooter />
 </div>
 
-<HireBar name={home.name} />
-<template data-mobile-detail-header><MobileDetailHeader /></template>
+{showHomeChrome && <HireBar name={home.name} />}
+<template data-detail-header><DetailHeader /></template>
 <PreparedPreviews links={portfolioPreviewLinks(home)} />
 
 <script

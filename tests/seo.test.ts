@@ -81,7 +81,7 @@ describe('SEO', () => {
     expect(runtime).toContain("removeAttribute('aria-hidden')");
     expect(runtime).not.toMatch(/setAttribute\('aria-hidden'[^)]*'false'/);
     expect(runtime).toContain('data-home-shell');
-    expect(runtime).toContain("classList.contains('is-on')");
+    expect(runtime).toContain("classList.contains('work-open')");
     const route = readFileSync(path.join(root, 'src/scripts/work-route.ts'), 'utf8');
     expect(route).toContain('[data-hire-host]');
     expect(route).toContain('[data-hire-fly]');
