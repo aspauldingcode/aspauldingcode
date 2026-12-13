@@ -99,13 +99,13 @@ Nerd icons stay. `public/fonts/nerd-icons.woff2` is a tiny subset (`unicode-rang
 
 ## ModernOrange TIDAL player
 
-Keep the simple listening GUI in [`src/components/BandPlayer.tsx`](../../../src/components/BandPlayer.tsx): Listen (TIDAL preview), nerd prev / play / pause / next, cover, seek, track list with nerd stars. WebKit native HLS; Chromium/Firefox load `hls.js`. Do not restore the Persona5 `TidalPlayer` (slants, halftone, click-cover-only, autoplay). Do not strip the player to a store-link list.
+Keep the simple listening GUI in [`src/components/BandPlayer.tsx`](../../../src/components/BandPlayer.tsx): Listen (TIDAL preview), nerd prev / play / pause / next, cover, seek, track list with nerd stars. Decode short, clear TIDAL previews inside the lazy Web Audio mixer. The four release covers share one embedded document sprite; `coverSlot` matches the left-to-right order BladeWalker, Get Real, A Sidewalk, and Spacetion, Pt. 1. Do not restore the Persona5 `TidalPlayer` (slants, halftone, click-cover-only, autoplay). Do not strip the player to a store-link list.
 
 Work-route parks panes at `visibility: hidden`, so Astro `client:visible` never intersects. Prepare retargets `astro-island` to `[data-work-island]`. Hydrate only the shown pane after the visibility flip (`hydrate-islands.ts`) with `client: 'only'` (extracted HTML has scripts stripped; `hydrateRoot` misses and leaves dead carousel / player buttons). Do not only preload `renderer-url`. Do not await hydrate inside `prepareSlug`.
 
 ## Engines (Blink / Gecko / WebKit)
 
-- TIDAL: WebKit native HLS via `canPlayType('application/vnd.apple.mpegurl')`. Chromium/Firefox load `hls.js` (do not delete that path)
+- TIDAL: keep the previous preview playing until a crossfade is ready. Cover slots follow intentional track picks independently of the audio API. Keep both audio caches byte-bounded; do not fetch the full catalog speculatively.
 - `requestIdleCallback` with `setTimeout` fallback (graph, image-warm). Image warm yields between jobs.
 - Keep `-webkit-` prefixes already in CSS (`overflow-scrolling`, `user-select`, `line-clamp`)
 - `100dvh` and `inert` are current-engine safe; do not replace with hacks unless a real bug shows up

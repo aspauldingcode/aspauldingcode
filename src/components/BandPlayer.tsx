@@ -12,7 +12,7 @@ function mobilePlaybackSession() {
 }
 
 const initial: PreviewState = {
-  index: 0, phase: 'idle', loading: false, cover: null, unavailable: [], error: '',
+  index: 0, phase: 'idle', loading: false, unavailable: [], error: '',
 };
 
 export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
@@ -29,7 +29,7 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
     live.restoreSession?.();
   }, [catalog]);
 
-  function run(action: (mixer: PreviewMixer) => void | Promise<void>) {
+  function run(action: (mixer: PreviewMixer) => void | Promise<void>, first = playback.index) {
     let live = runtime.current;
     try {
       if (!live) {
@@ -45,7 +45,7 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
           });
         });
         runtime.current = live = { audio, mixer, restoreSession: mobilePlaybackSession() };
-        setPlayback((state) => ({ ...state, phase: 'loading', loading: true }));
+        setPlayback((state) => ({ ...state, selected: first, phase: 'loading', loading: true }));
       }
       const selected = live;
       void Promise.all([selected.audio.resume(), selected.mixer]).then(([, mixer]) => {
@@ -60,19 +60,21 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
     }
   }
 
-  const current = catalog[playback.index];
+  const selected = playback.selected ?? playback.index;
+  const current = catalog[selected];
 
   return (
     <div className="player" aria-busy={playback.loading}>
       <div className="player-head">
         <p className="player-label">Listen (TIDAL preview)</p>
-        {playback.cover ? (
-          <img src={playback.cover} alt={`${current?.title ?? 'Current track'} album cover`} className="player-cover" width={48} height={48} />
-        ) : null}
+        {current?.coverSlot != null && (
+          <span className="player-cover" role="img" aria-label={`${current.title} album cover`}
+            style={{ backgroundPosition: `${current.coverSlot * 100 / 3}% center` }} />
+        )}
       </div>
 
       <div className="ctrl-row player-controls">
-        <button type="button" className="ctrl" onClick={() => run((mixer) => mixer.step(-1))} aria-label="Previous track">
+        <button type="button" className="ctrl" onClick={() => run((mixer) => mixer.step(-1), catalog.length - 1)} aria-label="Previous track">
           <span className="nf" aria-hidden>
             󰅁
           </span>
@@ -100,7 +102,7 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
             </>
           )}
         </button>
-        <button type="button" className="ctrl" onClick={() => run((mixer) => mixer.step(1))} aria-label="Next track">
+        <button type="button" className="ctrl" onClick={() => run((mixer) => mixer.step(1), Math.min(1, catalog.length - 1))} aria-label="Next track">
           <span className="nf" aria-hidden>
             󰅂
           </span>
@@ -140,8 +142,8 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
           <li key={track.id}>
             <button
               type="button"
-              className={i === playback.index ? 'active' : ''}
-              onClick={() => run((mixer) => mixer.select(i))}
+              className={i === selected ? 'active' : ''}
+              onClick={() => run((mixer) => mixer.select(i), i)}
             >
               {track.title}
               {track.starred ? (

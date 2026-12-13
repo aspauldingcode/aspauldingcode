@@ -2,6 +2,7 @@
 export const prerender = true;
 
 import workSheet from '@/styles/work.css?url';
+import covers from '@/assets/modernorange-covers.avif?inline';
 import BandPlayer from '@/components/BandPlayer';
 import DetailCrumb from '@/components/DetailCrumb';
 import ImageCarousel from '@/components/ImageCarousel';
@@ -42,6 +43,15 @@ const sizes = project.images.map((src) => imageSize(src) ?? { w: 1600, h: 1200 }
 const alts = project.images.map((_, i) => projectImageAlt(project, i));
 const starLabel = formatProjectStars(project.links.map((link) => link.href));
 const seo = projectSeo(project);
+
+// The slots are left-to-right in modernorange-covers.avif, keyed by TIDAL ID.
+const coverSlots: Record<string, 0 | 1 | 2 | 3> = {
+  '414437123': 0,
+  '414338312': 1, '414338313': 1, '414338316': 1, '414338315': 1,
+  '414271124': 2, '414271123': 2,
+  '414350692': 3, '414350687': 3, '414350688': 3, '414350700': 3,
+};
+const catalog = project.tracks?.map((track) => ({ ...track, coverSlot: coverSlots[track.id] }));
 ---
 
 <Base
@@ -97,8 +107,10 @@ const seo = projectSeo(project);
         }
 
         {
-          project.music && project.tracks?.length ? (
-            <BandPlayer client:visible catalog={project.tracks} />
+          project.music && catalog?.length ? (
+            <div style={{ '--cover-art': `url(${covers})` }}>
+              <BandPlayer client:visible catalog={catalog} />
+            </div>
           ) : null
         }
       </article>

@@ -150,8 +150,8 @@ function rewriteInlineManifestSegments(content: string): string {
     .join('\n');
 }
 
-async function fetchTrackManifest(id: string, token: string, countryCode: string): Promise<TrackManifestResult> {
-  const cacheKey = `${countryCode}:${id}`;
+async function fetchTrackManifest(id: string, token: string, countryCode: string, audioOnly: boolean): Promise<TrackManifestResult> {
+  const cacheKey = `${countryCode}:${id}:${audioOnly}`;
   const now = Date.now();
   const cached = manifestCache.get(cacheKey);
   if (cached && now < cached.expiresAt) {
@@ -256,10 +256,10 @@ async function fetchTrackManifest(id: string, token: string, countryCode: string
     releaseType: 'UNKNOWN',
   };
 
-  const cover = await fetchTrackCoverArt(id, token, countryCode);
-  payload.coverUrl = cover.coverUrl;
-  payload.releaseTitle = cover.releaseTitle;
-  payload.releaseType = cover.releaseType;
+  if (!audioOnly) {
+    const cover = await fetchTrackCoverArt(id, token, countryCode);
+    Object.assign(payload, cover);
+  }
 
   manifestCache.set(cacheKey, {
     payload,
@@ -363,6 +363,7 @@ async function fetchTrackCoverArt(id: string, token: string, countryCode: string
 export const GET: APIRoute = async ({ url }) => {
   const idsRaw = url.searchParams.get('ids') ?? '';
   const countryCode = 'US';
+  const audioOnly = url.searchParams.get('media') === 'audio';
   const ids = idsRaw
     .split(',')
     .map((id) => id.trim())
@@ -372,7 +373,7 @@ export const GET: APIRoute = async ({ url }) => {
     return json({ error: 'No valid track ids provided' }, 400);
   }
 
-  const flightKey = `${countryCode}:${ids.join(',')}`;
+  const flightKey = `${countryCode}:${ids.join(',')}:${audioOnly}`;
   let pending = catalogInflight.get(flightKey);
   if (!pending) {
     pending = (async () => {
@@ -382,7 +383,7 @@ export const GET: APIRoute = async ({ url }) => {
       const tracks: TrackManifestResult[] = [];
       for (const id of ids) {
         // Sequential on purpose to reduce burst rate limiting from TIDAL.
-        tracks.push(await fetchTrackManifest(id, token, countryCode));
+        tracks.push(await fetchTrackManifest(id, token, countryCode, audioOnly));
       }
 
       // One retry pass for any track that came back without a stream.
@@ -390,7 +391,7 @@ export const GET: APIRoute = async ({ url }) => {
         const t = tracks[i]!;
         if (t.uri || t.manifest) continue;
         await new Promise((r) => setTimeout(r, 400));
-        tracks[i] = await fetchTrackManifest(t.id, token, countryCode);
+        tracks[i] = await fetchTrackManifest(t.id, token, countryCode, audioOnly);
       }
 
       return tracks;
