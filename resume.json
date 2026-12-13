@@ -7,7 +7,7 @@
     "email": "aspauldingcode@gmail.com",
     "phone": "+14062409534",
     "url": "https://aspauldingcode.com",
-    "summary": "Computer Science student at Eastern Washington University. Founder of Wawona, a native Wayland compositor for macOS, iOS, and Android. Also build macOS and iOS runtime tooling, reverse-engineering tools, and Nix infrastructure. Seeking internships or full-time as a Systems Software Engineer, Platform Engineer, or Developer Tools Engineer.",
+    "summary": "Computer Science student at Eastern Washington University. Founder of Wawona, a rootless, portable Wayland compositor. Also build native runtime tooling, reverse-engineering tools, and Rust infrastructure. Seeking internships or full-time as a Systems Software Engineer, Platform Engineer, or Developer Tools Engineer.",
     "location": {
       "address": "",
       "postalCode": "",
@@ -52,8 +52,8 @@
       "summary": "",
       "location": "Open Source",
       "highlights": [
-        "Native Wayland compositor for macOS, iOS, and Android (200+ stars): Rust core, Metal and Vulkan, UniFFI, Nix toolchain, TestFlight.",
-        "On-device shell and userland, Wayland graphics compatibility (GBM, EGL, ANGLE), Waypipe remote apps."
+        "Lead development of a rootless Wayland compositor with a shared Rust core, Exact UI, and platform-native compositor backends.",
+        "Design the API and ABI connecting Rust to native host protocols. Target Apple platforms, Android, Wear OS, web, Windows, Linux, and AsteroidOS."
       ]
     },
     {
@@ -146,7 +146,7 @@
       "publisher": "Student Research and Creative Works Symposium, Eastern Washington University",
       "releaseDate": "2026-04-14",
       "url": "https://dc.ewu.edu/srcw_2026/ps_2026/p2_2026/31/",
-      "summary": "Assesses a native Wayland compositor for macOS, iOS, and Android. Wawona maps the Wayland protocol onto Metal, Core Animation, and the Android graphics pipeline, and shows unmodified Linux clients running on those platforms.",
+      "summary": "This April 2026 poster documents an earlier prototype on macOS, iOS, and Android, including experiments running unmodified Linux clients.",
       "author": "Alex Spaulding",
       "type": "Poster",
       "location": "Nysether Community Room, Cheney, Washington",
@@ -178,7 +178,7 @@
   "projects": [
     {
       "name": "Wawona",
-      "description": "Native Wayland for macOS, iOS, and Android (Rust, Metal, Vulkan, Nix).",
+      "description": "Rootless, portable Wayland compositor with Exact UI and Rust-based build infrastructure.",
       "highlights": [],
       "keywords": [],
       "startDate": "2025-01-01",

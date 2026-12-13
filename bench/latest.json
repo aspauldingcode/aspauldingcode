@@ -68,7 +68,7 @@
     "/": {
       "path": "/",
       "status": 200,
-      "htmlBytes": 103939,
+      "htmlBytes": 103779,
       "scriptBytes": 22377,
       "styleBytes": 20270,
       "containsEducation": true,
@@ -80,13 +80,13 @@
     "/work/wawona": {
       "path": "/work/wawona",
       "status": 200,
-      "htmlBytes": 29337,
+      "htmlBytes": 29833,
       "scriptBytes": 5058,
       "styleBytes": 39427,
       "containsEducation": false,
       "containsContactForm": false,
-      "title": "Wawona: native Wayland compositor for macOS / Alex Spaulding",
-      "h1": "Wawona: native Wayland compositor for macOS",
+      "title": "Wawona: rootless, portable Wayland compositor / Alex Spaulding",
+      "h1": "Wawona: rootless, portable Wayland compositor",
       "canonical": "https://www.aspauldingcode.com/work/wawona"
     },
     "/work/whisperer": {

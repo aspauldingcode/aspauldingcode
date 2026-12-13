@@ -9,6 +9,25 @@ const resume = JSON.parse(readFileSync(path.join(root, 'resume.json'), 'utf8'));
 const astroConfig = readFileSync(path.join(root, 'astro.config.mjs'), 'utf8');
 const vercelConfig = JSON.parse(readFileSync(path.join(root, 'vercel.json'), 'utf8'));
 
+describe('Wawona portfolio copy', () => {
+  it('keeps the current architecture and roadmap distinct from earlier work', () => {
+    const work = readFileSync(path.join(root, 'content/work/wawona.md'), 'utf8');
+    const overview = readFileSync(path.join(root, 'README.md'), 'utf8');
+    const project = resume.projects.find((item) => item.name === 'Wawona');
+    const role = resume.work.find((item) => item.name === 'Wawona');
+    for (const copy of [work, overview, JSON.stringify(project), JSON.stringify(role)]) {
+      expect(copy).toContain('Exact UI');
+      expect(copy).not.toMatch(/UniFFI|Nix toolchain|Nix-based/);
+    }
+    expect(work).toMatch(/targets all Apple platforms/);
+    for (const platform of ['Android', 'Wear OS', 'web', 'Windows', 'Linux', 'AsteroidOS']) {
+      expect(work).toContain(platform);
+    }
+    expect(work).toContain('not a list of released builds');
+    expect(resume.publications[0].summary).toContain('earlier prototype');
+  });
+});
+
 describe('education and papers', () => {
   it('lists Eastern Washington University only, with graduation expected May 2028', () => {
     expect(resume.education).toHaveLength(1);

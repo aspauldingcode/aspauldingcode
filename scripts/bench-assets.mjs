@@ -148,7 +148,7 @@ function seoScore(pages, extras) {
     {
       id: 'wawona-title',
       pts: 12,
-      ok: /Wayland compositor for macOS/i.test(wawona.title + wawona.h1),
+      ok: /rootless, portable Wayland compositor/i.test(wawona.title + wawona.h1),
     },
     {
       id: 'whisperer-title',

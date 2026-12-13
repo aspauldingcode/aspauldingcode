@@ -12,7 +12,7 @@
 
 This repository is the GitHub profile README and the source for the portfolio and resume at [aspauldingcode.com](https://aspauldingcode.com).
 
-I build software close to the machine: the layers under apps. My work centers on **native compositors**, **macOS and iOS runtime tooling**, **reverse engineering**, and **Nix-based** cross-platform infrastructure.
+I build software close to the machine: the layers under apps. My work centers on **native compositors**, **macOS and iOS runtime tooling**, **reverse engineering**, and **Rust-based** cross-platform infrastructure.
 
 Started programming at 10 with LEGO Mindstorms. Still happiest asking: *why does the platform prevent this, and can I redesign the architecture?*
 
@@ -22,21 +22,21 @@ Started programming at 10 with LEGO Mindstorms. Still happiest asking: *why does
 
 | Project | What it is |
 |--------|------------|
-| **[Wawona](https://github.com/Wawona/Wawona)** | Native Wayland compositor for macOS, iOS, and Android. Rust core, Metal and Vulkan, Nix toolchain. Nested Linux desktops, Waypipe, on-device shell. |
+| **[Wawona](https://github.com/Wawona/Wawona)** | Rootless, portable Wayland compositor with a shared Rust core, native host backends, and Exact UI. Targets all Apple platforms, Android, Wear OS, web, Windows, desktop and mobile Linux, and AsteroidOS. |
 | **[apple-sharpener](https://github.com/aspauldingcode/apple-sharpener)** | macOS Ammonia tweak for configurable window corner radii (300+ stars). |
 | **[Whisperer](https://github.com/aspauldingcode/Whisperer)** | Voice ChatGPT client for Apple Watch (Swift, watchOS). |
 
 ## Currently exploring
 
-- Wayland and graphics pipelines on Apple and Android (`wwn-iland`, weston, waypipe, and related ports)
+- Native Wayland presentation across Apple, Android, and other hosts (Wawona and Wawona Ports)
 - macOS desktop environment research (AppKit, SkyLight, injection)
-- Reproducible builds with Nix flakes and cross-compilation
+- Reproducible cross-platform builds with Rust tooling
 - Reverse engineering tooling that feels native, including agent-driven workflows
 
 ## Languages and stack
 
-**Day-to-day:** Objective-C · Swift · Rust · C · Nix  
-**Also:** Python · Bash · Java · TypeScript (when the world insists)
+**Day-to-day:** Objective-C · Swift · Rust · C  
+**Also:** Nix · Python · Bash · Java · TypeScript (when the world insists)
 
 **Domains:** macOS and iOS internals · Mach-O / dyld · inter-process communication · compositors · continuous integration · Fastlane / TestFlight · Ghidra / LLDB
 
