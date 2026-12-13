@@ -1,5 +1,3 @@
-import { renderContributionSvg, type ContribData } from '@/lib/contributionGraph';
-
 type EdgeState = {
   overflows: boolean;
   canScrollLeft: boolean;
@@ -34,6 +32,7 @@ function bindPanel(panel: HTMLElement) {
   const toggle = panel.querySelector<HTMLButtonElement>('.github-graph-toggle');
   const icon = toggle?.querySelector<HTMLElement>('.nf');
   const label = toggle?.querySelector<HTMLElement>('[data-graph-label]');
+  const copy = panel.querySelector<HTMLButtonElement>('[data-graph-copy]');
   const link = panel.querySelector<HTMLElement>('.github-graph-link');
   if (!scroller || !wrap || !toolbar || !toggle || !icon || !label || !link) return;
 
@@ -47,7 +46,8 @@ function bindPanel(panel: HTMLElement) {
     wrap.dataset.mode = fit ? 'fit' : 'scroll';
     wrap.dataset.fadeLeft = edges.canScrollLeft ? '1' : '0';
     wrap.dataset.fadeRight = edges.canScrollRight ? '1' : '0';
-    toolbar.hidden = !edges.overflows;
+    toolbar.hidden = !edges.overflows && (copy?.hidden ?? true);
+    toggle.hidden = !edges.overflows;
     toggle.setAttribute('aria-pressed', fit ? 'true' : 'false');
     icon.textContent = fit ? FIT : SCROLL;
     label.textContent = fit ? 'Scroll left/right' : 'Show entire graph';
@@ -94,28 +94,6 @@ function bindPanel(panel: HTMLElement) {
   return { link, measure };
 }
 
-async function loadYears(link: HTMLElement) {
-  if (link.dataset.graphFull === '1') return;
-  try {
-    const res = await fetch('/github/contributions.json');
-    if (!res.ok) return;
-    const graph = (await res.json()) as ContribData;
-    if (!graph.years?.length) {
-      link.dataset.graphFull = '1';
-      return;
-    }
-    const hasSvg = Boolean(link.querySelector('svg'));
-    if (hasSvg && graph.years.length <= 1) {
-      link.dataset.graphFull = '1';
-      return;
-    }
-    link.innerHTML = renderContributionSvg(graph, graph.years);
-    link.dataset.graphFull = '1';
-  } catch {
-    /* keep the current-year band when present */
-  }
-}
-
 export function bootContributionGraph() {
   const panel = document.querySelector<HTMLElement>('[data-graph-panel]');
   if (!panel || panel.dataset.graphBooted === '1') return;
@@ -124,7 +102,9 @@ export function bootContributionGraph() {
   if (!bound) return;
 
   const fill = () => {
-    void loadYears(bound.link).then(() => bound.measure());
+    void import('@/lib/contributionGraphImage')
+      .then(({ upgradeContributionGraph }) => upgradeContributionGraph(panel, bound.link, bound.measure))
+      .catch(() => { /* Keep the current-year graph if the enhancement fails. */ });
   };
   const ric = window.requestIdleCallback;
   if (typeof ric === 'function') {

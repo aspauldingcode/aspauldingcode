@@ -51,3 +51,7 @@ Prerendered CDN: `/`, `/work/*`, `/home-fragment`, legal, sitemap, robots, manif
 - Current-year graph as a cacheable `img` (drops ~32 KB HTML)
 - Vanilla ContactForm (drops React on contact / work remount)
 - Dedupe shared rules between `globals.css` and `work.css`
+
+Contribution graph export: call clipboard write in the original click handler
+with a promise-backed PNG ClipboardItem (WebKit activation). Rasterize the full
+SVG viewBox with resolved theme colors, not the current scroll viewport.

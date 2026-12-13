@@ -946,7 +946,14 @@ a.hire-me:focus-visible {
   font-size: 0.95rem;
 }
 
-.github-graph-toggle {
+.github-graph-toolbar:not([hidden]) {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+}
+
+.github-graph-toggle:not([hidden]) {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;

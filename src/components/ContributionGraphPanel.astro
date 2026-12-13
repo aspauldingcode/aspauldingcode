@@ -17,10 +17,13 @@ const svg = renderContributionSvg(graph, currentYearBand(graph));
 
 <div class="github-graph-panel" data-graph-panel>
   <p class="github-graph-toolbar no-print" hidden>
-    <button type="button" class="ctrl-link github-graph-toggle" aria-pressed="false">
+    <button type="button" class="ctrl-link github-graph-toggle" aria-pressed="false" hidden>
       <span class="nf" aria-hidden="true">󰘖</span>{' '}
       <span data-graph-label>Show entire graph</span>
     </button>
+    <button type="button" class="ctrl-link" data-graph-copy hidden>Copy image</button>
+    <a class="ctrl-link" data-graph-download download="github-contributions.png" hidden>Download PNG</a>
+    <span role="status" data-graph-copy-status></span>
   </p>
 
   <div
