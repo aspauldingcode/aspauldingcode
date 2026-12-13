@@ -1186,6 +1186,52 @@ a.profile-card-head:focus-visible {
   overflow: auto;
 }
 
+/* The local covers hide each gradient when that edge has no more content. */
+.player-tracks {
+  --track-edge: color-mix(in srgb, var(--fg) 16%, transparent);
+  background:
+    linear-gradient(var(--bg) 50%, transparent) top / 100% 1rem no-repeat local,
+    linear-gradient(to top, var(--bg) 50%, transparent) bottom / 100% 1rem no-repeat local,
+    linear-gradient(var(--track-edge), transparent) top / 100% 0.5rem no-repeat scroll,
+    linear-gradient(to top, var(--track-edge), transparent) bottom / 100% 0.5rem no-repeat scroll;
+}
+
+@supports (animation-timeline: scroll(self block)) and (animation-range: 0 8px) {
+  @property --track-fade-top {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @property --track-fade-bottom {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  @keyframes track-fade-top {
+    to { --track-fade-top: 0.5rem; }
+  }
+
+  @keyframes track-fade-bottom {
+    from { --track-fade-bottom: 0.5rem; }
+  }
+
+  .player-tracks {
+    background: none;
+    mask-image: linear-gradient(transparent, black var(--track-fade-top), black calc(100% - var(--track-fade-bottom)), transparent);
+    animation: track-fade-top linear both, track-fade-bottom linear both;
+    animation-timeline: scroll(self block);
+    animation-range: 0 0.5rem, calc(100% - 0.5rem) 100%;
+  }
+}
+
+.player-tracks:has(:focus-visible) { mask-image: none; }
+
+@media (forced-colors: active) {
+  .player-tracks { background: none; mask-image: none; }
+}
+
 .player-tracks button {
   width: 100%;
   min-block-size: 2rem;
