@@ -21,14 +21,19 @@ describe('education and papers', () => {
     expect(JSON.stringify(resume.education)).not.toMatch(/University of Montana/i);
   });
 
-  it('lists first-place Gonzaga hackathon and Montana Capture The Flag', () => {
+  it('lists both Gonzaga Hackathon placements and first place in Montana Capture The Flag', () => {
     const titles = (resume.awards ?? []).map((row) => row.title);
     expect(titles).toContain('First place, Gonzaga University Hackathon');
+    expect(resume.awards).toContainEqual(expect.objectContaining({
+      title: 'Third place (upperclass), Gonzaga Hackathon: Ascii Rooms (mobile AR)',
+      date: '2026-11-07',
+      awarder: 'Gonzaga University',
+    }));
     expect(titles).toContain('First place, Spring Cyber Capture The Flag');
     const ctf = resume.awards.find((row) => row.title.includes('Capture The Flag'));
     expect(ctf.awarder).toBe('University of Montana Missoula College');
     expect(ctf.date).toMatch(/^2024-05/);
-    const hack = resume.awards.find((row) => row.title.includes('Gonzaga'));
+    const hack = resume.awards.find((row) => row.title === 'First place, Gonzaga University Hackathon');
     expect(hack.awarder).toBe('Gonzaga University');
     expect(hack.date).toMatch(/^2025-11/);
   });
