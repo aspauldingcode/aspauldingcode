@@ -57,8 +57,6 @@ export type ProfileCard = {
 
 export const EWU_SYMPOSIUM_HREF = 'https://dc.ewu.edu/srcw_2026/';
 
-export const VIEW_EVENT = 'aspauldingcode:view';
-
 function hostOf(href: string): string | null {
   try {
     return new URL(href).hostname.replace(/^www\./, '').toLowerCase();
@@ -167,8 +165,13 @@ export function ownGitHubLogin(): string {
 }
 
 export function isOwnGitHubProfile(href: string): boolean {
-  const login = parseGitHubLogin(href);
-  return !!login && login.toLowerCase() === ownGitHubLogin();
+  try {
+    const url = new URL(href);
+    return hostOf(href) === 'github.com' &&
+      url.pathname.replace(/\/$/, '').toLowerCase() === `/${ownGitHubLogin()}`;
+  } catch {
+    return false;
+  }
 }
 
 export function formatStatCount(value: number | null | undefined): string {

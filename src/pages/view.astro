@@ -3,6 +3,8 @@ export const prerender = true;
 
 import workSheet from '@/styles/work.css?url';
 import EmbedViewer from '@/components/EmbedViewer';
+import PreparedPreviews from '@/components/PreparedPreviews.astro';
+import { portfolioPreviewLinks } from '@/lib/preparedPreviews';
 import SplitShell from '@/components/SplitShell';
 import Base from '@/layouts/Base.astro';
 
@@ -16,6 +18,11 @@ const seo = {
 
 <Base seo={seo} sheets={[workSheet]}>
   <SplitShell client:idle pathname="/view">
-    <EmbedViewer client:visible />
+    <div data-direct-preview></div>
+    <div data-direct-preview-fallback><EmbedViewer client:visible standalone /></div>
   </SplitShell>
+  <PreparedPreviews links={portfolioPreviewLinks()} />
+  <script>
+    import '@/scripts/direct-preview';
+  </script>
 </Base>

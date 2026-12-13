@@ -53,6 +53,8 @@ describe('GitHub preview card', () => {
     );
     expect(isOwnGitHubProfile('https://github.com/aspauldingcode')).toBe(true);
     expect(isOwnGitHubProfile('https://github.com/octocat')).toBe(false);
+    expect(isOwnGitHubProfile('https://github.com/aspauldingcode/apple-sharpener')).toBe(false);
+    expect(isOwnGitHubProfile('https://example.org/aspauldingcode')).toBe(false);
   });
 
   it('reads the public GitHub status from profile HTML', () => {

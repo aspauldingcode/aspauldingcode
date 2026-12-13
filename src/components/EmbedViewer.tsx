@@ -7,7 +7,6 @@ import { detailTrail, trailForViewUrl } from '@/lib/detailTrail';
 import GitHubStats from '@/components/GitHubStats';
 import {
   EWU_SYMPOSIUM_HREF,
-  VIEW_EVENT,
   formatStatCount,
   isEwuPreviewHost,
   isOwnGitHubProfile,
@@ -18,6 +17,8 @@ import {
   type ProfilePin,
 } from '@/lib/profileCardView';
 import { localPathForHref, parseViewTarget, type ViewTarget } from '@/lib/viewHref';
+import { findPreviewTemplate } from '@/lib/preparedPreviewPane';
+import { VIEW_CLOSE_EVENT, VIEW_EVENT } from '@/lib/viewEvent';
 import { setPreviewTabIcon } from '@/lib/previewTabIcon';
 import { resume } from '@/content/resume';
 import { useEffect, useState } from 'react';
@@ -28,11 +29,12 @@ type PreviewState =
   | { status: 'ready'; data: ProfileCard }
   | { status: 'empty' };
 
-export default function EmbedViewer() {
+export default function EmbedViewer({ standalone = false }: { standalone?: boolean }) {
   const [target, setTarget] = useState<ViewTarget | null>(null);
   const [preview, setPreview] = useState<PreviewState>({ status: 'idle' });
 
   useEffect(() => {
+    const close = () => setTarget(null);
     const sync = () => {
       const raw = new URL(window.location.href).searchParams.get('u');
       if (!raw) {
@@ -45,17 +47,23 @@ export default function EmbedViewer() {
         return;
       }
       const next = parseViewTarget(raw);
+      if (standalone && next && findPreviewTemplate(next.openHref)) {
+        close();
+        return;
+      }
       setTarget(next);
       setPreview(next?.embeddable ? { status: 'idle' } : { status: 'loading' });
     };
     sync();
     window.addEventListener('popstate', sync);
     window.addEventListener(VIEW_EVENT, sync);
+    window.addEventListener(VIEW_CLOSE_EVENT, close);
     return () => {
       window.removeEventListener('popstate', sync);
       window.removeEventListener(VIEW_EVENT, sync);
+      window.removeEventListener(VIEW_CLOSE_EVENT, close);
     };
-  }, []);
+  }, [standalone]);
 
   useEffect(() => {
     if (!target || target.embeddable || knownEwuCard(target.openHref)) return;
@@ -325,12 +333,14 @@ export function ProfileCardView({
   loading,
   papers,
   deferPoster = false,
+  omitEmptyBio = false,
 }: {
   target: ViewTarget;
   card: ProfileCard | null;
   loading: boolean;
   papers: ProfilePaper[];
   deferPoster?: boolean;
+  omitEmptyBio?: boolean;
 }) {
   const network = card?.network || fallbackNetwork(target.openHref);
   const displayName = card?.displayName || card?.username || target.label;
@@ -418,7 +428,7 @@ export function ProfileCardView({
           &nbsp;
         </p>
       ) : (
-        <p className="profile-card-bio is-empty">No bio</p>
+        !omitEmptyBio && <p className="profile-card-bio is-empty">No bio</p>
       )}
 
       {showPapers ? (

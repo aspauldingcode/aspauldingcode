@@ -1,7 +1,6 @@
 import { bootContributionGraph } from '@/scripts/contribution-graph';
 import { bootHireMe } from '@/scripts/hire-me';
 import { bootImageWarm } from '@/scripts/image-warm';
-import { bootPrefetchView } from '@/scripts/prefetch-view';
 
 type WarmProject = { slug: string; images: string[] };
 
@@ -72,7 +71,7 @@ function bootWorkRouteLazy() {
     if (view instanceof HTMLAnchorElement) load();
   };
   const onClick = (event: Event) => {
-    if (!(event instanceof MouseEvent) || event.button !== 0 || event.metaKey || event.ctrlKey) {
+    if (!(event instanceof MouseEvent) || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
       return;
     }
     const target = event.target;
@@ -88,7 +87,7 @@ function bootWorkRouteLazy() {
       return;
     }
     const view = target.closest('a[href^="/view"]');
-    if (view instanceof HTMLAnchorElement && view.target !== '_blank') {
+    if (view instanceof HTMLAnchorElement && view.target !== '_blank' && !view.hasAttribute('download')) {
       event.preventDefault();
       queued = { kind: 'view', href: view.href };
       load();
@@ -102,7 +101,6 @@ function bootWorkRouteLazy() {
 
 export function bootHome(root: ParentNode = document) {
   bootHireMe();
-  bootPrefetchView();
   bootImageWarm(readWarmProjects(root));
   bootContributionGraph();
   bootWorkRouteLazy();
