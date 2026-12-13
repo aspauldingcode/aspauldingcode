@@ -494,7 +494,7 @@ img {
 
 .hero-name.is-group-hidden,
 .hire-bar-lead.is-group-hidden {
-  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
 
@@ -547,10 +547,9 @@ a.hire-me:focus-visible {
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   color: inherit;
-  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   contain: layout;
-  transition: opacity 0.16s linear;
 }
 
 .hire-bar-host.is-on {
@@ -558,12 +557,12 @@ a.hire-me:focus-visible {
 }
 
 .hire-bar-host.is-on .hire-bar {
-  opacity: 1;
+  visibility: visible;
   pointer-events: auto;
 }
 
 .hire-bar-host:not(.is-on) .hire-bar-copy {
-  display: none;
+  visibility: hidden;
 }
 
 .hire-group-fly {
@@ -650,12 +649,6 @@ a.hire-me:focus-visible {
 @media (min-width: 64rem) {
   .hire-bar {
     padding-inline: 1.25rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hire-bar {
-    transition: none;
   }
 }
 
