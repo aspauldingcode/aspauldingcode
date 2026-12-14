@@ -54,6 +54,7 @@ Homepage first-load JS (inline except JSON-LD/`application/json`, plus `<script 
 Current ballpark: see [reference.md](reference.md). After a first-load change, update `bench/latest.json` and the README **Portfolio speed** / **Portfolio SEO** shields so they match. Those shields are the on-site bench (unique `/work` HTML, www canonicals, first-load JS/CSS), not Lighthouse. Lighthouse in CI is warn-only (`continue-on-error`). A yellow 69 was a leftover Next.js first-load number. Do not put it back.
 
 ## Images and icons
+Serve pre-generated public AVIFs directly. Keep Sharp in the offline image scripts, not in the serverless function. The unused Astro image endpoint returns 404.
 
 On-page photos are AVIF. Open Graph stays JPEG.
 
