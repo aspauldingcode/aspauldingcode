@@ -14,7 +14,8 @@ Read this before changing site architecture, first-load cost, homepage, work/vie
 
 ## Stack
 
-- Astro 5, React islands, `@astrojs/vercel`, `output: 'server'`
+- Astro 7, React islands, `@astrojs/vercel`, `output: 'server'`
+- Keep the Vercel adapter and React integration aligned with Astro. Check lockfile audits separately from the freshness badge and verify the generated serverless runtime and routes after a major upgrade.
 - Prerender `/`, `/work/*`, `/home-fragment`, legal, sitemap, robots, manifest
 - Serverless only: `/api/contact`, `/api/preview*`, `/api/tidal-*`
 - `/view` is a prerendered shell. The client reads `?u=`. First-party and mapped project URLs never stay on `/view`.
