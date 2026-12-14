@@ -1,5 +1,3 @@
-import { createPreviewLoader } from './trackPreview';
-
 const BYTE_LIMIT = 2 * 1024 * 1024;
 const DURATION_LIMIT = 45;
 
@@ -49,6 +47,15 @@ export function createPreviewAudioLoader(context: BaseAudioContext | (() => Base
 
 export class PreviewUnavailable extends Error {}
 
+export async function getTrackPreview(id: string, signal?: AbortSignal) {
+  const res = await fetch(`/api/tidal-tracks?media=audio&ids=${encodeURIComponent(id)}`, { signal });
+  if (!res.ok) throw new Error('Preview service unavailable');
+  const body = (await res.json()) as { tracks?: { id: string; uri?: string | null; manifest?: string }[] };
+  const row = body.tracks?.find((track) => track.id === id);
+  if (!row) throw new Error('Preview response missing the selected track');
+  return row;
+}
+
 function proxyUrl(path: string, base = location.href) {
   const url = new URL(path, base);
   if (url.origin !== location.origin || url.pathname !== '/api/tidal-hls-proxy') {
@@ -82,7 +89,7 @@ export async function loadPreviewAudio(
   }
   const saved = cache?.get(id);
   if (saved) return decode(saved);
-  const row = await createPreviewLoader()(id, signal);
+  const row = await getTrackPreview(id, signal);
   if (!row.uri && !row.manifest) throw new PreviewUnavailable();
   const base = row.uri ? proxyUrl(row.uri) : location.href;
   const playlist = lines(row.manifest || await (await get(base, signal)).text());
