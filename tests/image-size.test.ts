@@ -2,8 +2,15 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { imageSize } from '@/lib/imageSize';
+import { ALL as disabledImageEndpoint } from '@/lib/no-image-endpoint';
 
 const root = path.resolve(__dirname, '..');
+
+it('does not transform images on demand', async () => {
+  const response = disabledImageEndpoint();
+  expect(response.status).toBe(404);
+  expect(await response.text()).toBe('');
+});
 
 describe('imageSize', () => {
   it('reads AVIF ispe dimensions for on-page photos', () => {

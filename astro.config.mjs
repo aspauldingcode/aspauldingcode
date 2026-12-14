@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'astro/config';
+import { defineConfig, passthroughImageService } from 'astro/config';
 import react from '@astrojs/react';
 import vercel from '@astrojs/vercel';
 
@@ -18,6 +18,11 @@ export default defineConfig({
   output: 'server',
   adapter: vercel(),
   integrations: [react()],
+  // Public AVIFs are already optimized offline.
+  image: {
+    service: passthroughImageService(),
+    endpoint: { entrypoint: './src/lib/no-image-endpoint.ts' },
+  },
   trailingSlash: 'never',
   vite: {
     resolve: {
