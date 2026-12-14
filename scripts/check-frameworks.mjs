@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Compare installed site frameworks to the versions `npm update` would install.
- * New majors (Astro 7 while we are on 5) are notes, not a fail.
+ * New majors are notes, not a failure.
  * Used by `npm run frameworks:check`, Portfolio tests, weekly CI, and Vercel.
  */
 import { spawnSync } from 'node:child_process';
@@ -82,18 +82,28 @@ function readLock() {
   return JSON.parse(readFileSync(path.join(ROOT, 'package-lock.json'), 'utf8'));
 }
 
+export function parseOutdated({ status, stdout, error }) {
+  if (!error && (status === 0 || status === 1)) {
+    try {
+      const parsed = JSON.parse(stdout);
+      // npm exits 1 both for real updates and for registry errors.
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) &&
+          !('error' in parsed) && (status === 0 || Object.keys(parsed).length)) {
+        return parsed;
+      }
+    } catch {
+      // Missing or invalid JSON is not evidence of current versions.
+    }
+  }
+  throw new Error('Could not read dependency versions from npm.');
+}
+
 function npmOutdated() {
-  const result = spawnSync('npm', ['outdated', '--json', ...SITE_FRAMEWORKS], {
+  return parseOutdated(spawnSync('npm', ['outdated', '--json', ...SITE_FRAMEWORKS], {
     cwd: ROOT,
     encoding: 'utf8',
-  });
-  const text = (result.stdout || '').trim();
-  if (!text) return {};
-  try {
-    return JSON.parse(text);
-  } catch {
-    return {};
-  }
+    timeout: 15_000,
+  }));
 }
 
 function parseArgs(argv) {
@@ -122,9 +132,14 @@ export function runCheck(opts = {}) {
 
 function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const report = runCheck(opts);
-  console.log(formatReport(report));
-  if (!report.ok && !opts.reportOnly) process.exit(1);
+  try {
+    const report = runCheck(opts);
+    console.log(formatReport(report));
+    if (!report.ok && !opts.reportOnly) process.exitCode = 1;
+  } catch (error) {
+    console.warn(`Site framework freshness could not be verified. ${error.message}`);
+    if (!opts.reportOnly) process.exitCode = 1;
+  }
 }
 
 const isMain =
