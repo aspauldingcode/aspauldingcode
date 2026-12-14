@@ -1,43 +1,43 @@
 {
-  "ok": false,
-  "checkedAt": "2026-12-07",
+  "ok": true,
+  "checkedAt": "2026-12-14",
   "packages": [
     {
       "name": "astro",
       "status": "current",
-      "current": "5.18.2",
-      "wanted": "5.18.2",
-      "latest": "7.4.14",
-      "nextMajor": true
+      "current": "7.5.1",
+      "wanted": "7.5.1",
+      "latest": "7.5.1",
+      "nextMajor": false
     },
     {
       "name": "@astrojs/react",
       "status": "current",
-      "current": "4.4.2",
-      "wanted": "4.4.2",
-      "latest": "7.1.9",
-      "nextMajor": true
+      "current": "7.1.10",
+      "wanted": "7.1.10",
+      "latest": "7.1.10",
+      "nextMajor": false
     },
     {
       "name": "@astrojs/vercel",
       "status": "current",
-      "current": "8.2.11",
-      "wanted": "8.2.11",
-      "latest": "12.0.0",
-      "nextMajor": true
+      "current": "12.0.1",
+      "wanted": "12.0.1",
+      "latest": "12.0.1",
+      "nextMajor": false
     },
     {
       "name": "react",
-      "status": "behind",
-      "current": "19.2.8",
+      "status": "current",
+      "current": "19.3.1",
       "wanted": "19.3.1",
       "latest": "19.3.1",
       "nextMajor": false
     },
     {
       "name": "react-dom",
-      "status": "behind",
-      "current": "19.2.8",
+      "status": "current",
+      "current": "19.3.1",
       "wanted": "19.3.1",
       "latest": "19.3.1",
       "nextMajor": false

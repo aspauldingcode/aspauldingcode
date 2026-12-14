@@ -26,18 +26,18 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@astrojs/react": "^4.4.2",
-    "@astrojs/vercel": "^8.2.11",
+    "@astrojs/react": "^7.1.10",
+    "@astrojs/vercel": "^12.0.1",
     "@emailjs/nodejs": "^5.0.2",
     "@fontsource/ibm-plex-sans": "^5.2.8",
-    "astro": "^5.16.6",
+    "astro": "^7.5.1",
     "gray-matter": "^4.0.3",
     "hls.js": "^1.6.17",
     "linkpeek": "^2.1.2",
     "marked": "^16.4.2",
     "obscenity": "^0.4.6",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/node": "^25.9.5",
@@ -47,7 +47,7 @@
     "eslint": "^9.39.2",
     "eslint-plugin-astro": "^1.5.0",
     "pdfkit": "^0.19.1",
-    "sharp": "^0.35.4",
+    "sharp": "^0.35.6",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.0",
     "vitest": "^4.1.10"
