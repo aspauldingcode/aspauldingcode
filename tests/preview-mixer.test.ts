@@ -3,10 +3,11 @@ import { createPreviewMixer, type PreviewState } from '@/lib/previewMixer';
 import { PreviewUnavailable } from '@/lib/previewAudio';
 import type { PreviewWarmth } from '@/lib/previewWarmth';
 
-const clip = {
+const clip: AudioBuffer = {
   duration: 30, sampleRate: 1000, length: 1000, numberOfChannels: 1,
   getChannelData: () => new Float32Array(1000),
-} as AudioBuffer;
+  copyFromChannel() {}, copyToChannel() {},
+};
 const flush = () => vi.advanceTimersByTimeAsync(0);
 const deferred = () => {
   let resolve!: (audio: AudioBuffer) => void;
