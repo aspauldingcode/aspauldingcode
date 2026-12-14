@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   badgePayload,
   major,
+  parseOutdated,
   pickRootRow,
   reportFromOutdated,
   SITE_FRAMEWORKS,
@@ -74,6 +75,20 @@ describe('framework freshness', () => {
     expect(row?.current).toBe('5.18.2');
     expect(major('5.18.2')).toBe('5');
     expect(major('7.3.1')).toBe('7');
+  });
+
+  it('distinguishes normal outdated status from a failed registry check', () => {
+    const outdated = { react: { current: '19.2.8', wanted: '19.3.1', latest: '19.3.1' } };
+    expect(parseOutdated({ status: 0, stdout: '{}' })).toEqual({});
+    expect(parseOutdated({ status: 1, stdout: JSON.stringify(outdated) })).toEqual(outdated);
+    for (const result of [
+      { status: 1, stdout: '{"error":{"code":"EAI_AGAIN"}}' },
+      { status: 1, stdout: '{}' },
+      { status: 0, stdout: 'not JSON' },
+      { status: null, stdout: '', error: new Error('timeout') },
+    ]) {
+      expect(() => parseOutdated(result)).toThrow('Could not read dependency versions from npm');
+    }
   });
 
   it('wires the README badge, weekly workflow, and Vercel report', () => {

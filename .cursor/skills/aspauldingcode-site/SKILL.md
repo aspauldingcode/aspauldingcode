@@ -122,7 +122,7 @@ Five shields, named against the portfolio plus Resume:
 1. **Portfolio tests**: `.github/workflows/ci.yml` (`name: Portfolio tests`). Vitest, build, first-load bench. Also runs `npm run frameworks:check`.
 2. **Portfolio SEO**: `100 / 100` from `bench/latest.json` `seoScore`
 3. **Portfolio speed**: `100 / 100` from `speedScore` (21 KB JS)
-4. **Portfolio frameworks**: `bench/frameworks-badge.json` via shields.io endpoint. Weekly `.github/workflows/frameworks.yml` plus each Vercel build (`vercel-build --report-only`). Fail when `current !== wanted` (what `npm update` would install). A newer major is a note, not a fail.
+4. **Portfolio frameworks**: `bench/frameworks-badge.json` via shields.io endpoint. Weekly `.github/workflows/frameworks.yml` plus each Vercel build (`vercel-build --report-only`). Fail when `current !== wanted` (what `npm update` would install). A newer major is a note, not a fail. When npm cannot verify versions, retain the last badge and fail the dedicated check; Vercel remains report-only.
 5. **Resume**: `.github/workflows/resume.yml`
 
 Do not relabel SEO as "on-site search". Spell out Search engine optimization in README prose. SEO on the badge is fine.
