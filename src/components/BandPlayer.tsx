@@ -9,6 +9,11 @@ function canWarm() {
 }
 
 type MixerModule = typeof import('@/lib/previewMixer');
+type Session = {
+  module?: Promise<MixerModule>;
+  pool?: PreviewWarmth;
+  live?: { audio: AudioContext; mixer: Promise<PreviewMixer>; restoreSession?: () => void };
+};
 
 function mobilePlaybackSession() {
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
@@ -27,15 +32,12 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
   const [playback, setPlayback] = useState(initial);
   const seek = useRef<HTMLInputElement>(null);
   const player = useRef<HTMLDivElement>(null);
-  const runtime = useRef<{ audio: AudioContext; mixer: Promise<PreviewMixer>; restoreSession?: () => void } | null>(null);
+  const session = useRef<Session>({});
 
-  const warm = useRef<{ module?: Promise<MixerModule>; pool?: PreviewWarmth }>({});
-
-  function loadMixer() {
-    const session = warm.current;
-    return session.module ??= import('@/lib/previewMixer').then((module) => {
-      session.pool = module.createPreviewWarmth();
-      if (warm.current !== session) session.pool.close();
+  function loadMixer(current: Session) {
+    return current.module ??= import('@/lib/previewMixer').then((module) => {
+      current.pool = module.createPreviewWarmth();
+      if (session.current !== current) current.pool.close();
       return module;
     });
   }
@@ -43,14 +45,14 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
   useEffect(() => {
     // The project must be open; parked homepage panes never hydrate.
     const first = catalog[0]?.id;
-    const session = warm.current;
+    const current = session.current;
     let playerNear = false;
     const prepare = () => {
-      if (!first || !canWarm() || runtime.current) return;
-      void loadMixer().then(() => {
-        if (warm.current !== session || runtime.current || !canWarm()) return;
-        const neighbors = playerNear ? [catalog[1]?.id, catalog.at(-1)?.id] : [];
-        session.pool?.prefetch([first, ...neighbors.filter((id): id is string => !!id)]);
+      if (!first || current.live || !canWarm()) return;
+      void loadMixer(current).then(() => {
+        if (session.current !== current || current.live || !canWarm()) return;
+        const ids = playerNear ? [first, catalog[1]?.id, catalog.at(-1)?.id] : [first];
+        current.pool?.prefetch(ids.filter((id): id is string => !!id));
       }).catch(() => {});
     };
     const timer = window.setTimeout(prepare, 32);
@@ -66,45 +68,44 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
     return () => {
       clearTimeout(timer);
       observer?.disconnect();
-      const live = runtime.current;
-      runtime.current = null;
-      warm.current.pool?.close();
-      warm.current = {};
-      if (!live) return;
-      void live.mixer.then((mixer) => mixer.close()).catch(() => undefined);
-      void live.audio.close().catch(() => undefined);
-      live.restoreSession?.();
+      session.current = {};
+      current.pool?.close();
+      if (current.live) {
+        const { audio, mixer, restoreSession } = current.live;
+        void mixer.then((instance) => instance.close()).catch(() => {});
+        void audio.close().catch(() => {});
+        restoreSession?.();
+      }
     };
   }, [catalog]);
 
   function run(action: (mixer: PreviewMixer) => void | Promise<void>, first = playback.index) {
-    let live = runtime.current;
+    const current = session.current;
+    let live = current.live;
     try {
       if (!live) {
         // Unlock Web Audio directly in the tap, before loading any mixer code or media.
         const audio = new AudioContext();
-        const session = warm.current;
-        const mixer = loadMixer().then(({ createPreviewMixer }) => {
-          if (audio.state === 'closed' || !session.pool) throw new Error('Player closed');
+        const mixer = loadMixer(current).then(({ createPreviewMixer }) => {
+          if (audio.state === 'closed' || !current.pool) throw new Error('Player closed');
           return createPreviewMixer(audio, catalog.map((track) => track.id), setPlayback, (time, duration) => {
             const range = seek.current;
             if (!range) return;
             if (Number(range.max) !== duration) range.max = String(duration);
             if (!range.matches(':active')) range.value = String(time);
-          }, session.pool, canWarm());
+          }, current.pool, canWarm());
         });
-        runtime.current = live = { audio, mixer, restoreSession: mobilePlaybackSession() };
+        live = current.live = { audio, mixer, restoreSession: mobilePlaybackSession() };
         const id = catalog[first]?.id;
-        const ready = id && session.pool?.has(id);
+        const ready = id && current.pool?.has(id);
         setPlayback((state) => ready
           ? { ...state, selected: first }
           : { ...state, selected: first, phase: 'loading', loading: true });
       }
-      const selected = live;
-      void Promise.all([selected.audio.resume(), selected.mixer]).then(([, mixer]) => {
-        if (runtime.current === selected) return action(mixer);
+      void Promise.all([live.audio.resume(), live.mixer]).then(([, mixer]) => {
+        if (session.current === current) return action(mixer);
       }).catch(() => {
-        if (runtime.current === selected) setPlayback({
+        if (session.current === current) setPlayback({
           ...initial, phase: 'error', error: 'Could not start the preview. Tap Play to retry.',
         });
       });
@@ -115,6 +116,10 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
 
   const selected = playback.selected ?? playback.index;
   const current = catalog[selected];
+  const playing = playback.phase === 'playing';
+  const loading = playback.phase === 'loading';
+  const transportLabel = playing ? 'Pause' : loading ? 'Loading…' : 'Play';
+  const star = <>{' '}<span className="nf" aria-hidden>󰓎</span></>;
 
   return (
     <div ref={player} className="player" aria-busy={playback.loading}>
@@ -136,24 +141,11 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
           type="button"
           className="ctrl ctrl-wide"
           onClick={() => run((mixer) => mixer.toggle())}
-          disabled={playback.phase === 'loading'}
-          aria-label={playback.phase === 'playing' ? 'Pause' : playback.phase === 'loading' ? 'Loading preview' : 'Play'}
+          disabled={loading}
+          aria-label={loading ? 'Loading preview' : transportLabel}
         >
-          {playback.phase === 'playing' ? (
-            <>
-              <span className="nf" aria-hidden>
-                󰏤
-              </span>
-              <span>Pause</span>
-            </>
-          ) : (
-            <>
-              <span className="nf" aria-hidden>
-                󰐊
-              </span>
-              <span>{playback.phase === 'loading' ? 'Loading…' : 'Play'}</span>
-            </>
-          )}
+          <span className="nf" aria-hidden>{playing ? '󰏤' : '󰐊'}</span>
+          <span>{transportLabel}</span>
         </button>
         <button type="button" className="ctrl" onClick={() => run((mixer) => mixer.step(1), Math.min(1, catalog.length - 1))} aria-label="Next track">
           <span className="nf" aria-hidden>
@@ -164,14 +156,7 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
 
       <p className="player-now">
         {current?.title ?? 'Loading...'}
-        {current?.starred ? (
-          <>
-            {' '}
-            <span className="nf" aria-hidden>
-              󰓎
-            </span>
-          </>
-        ) : null}
+        {current?.starred && star}
       </p>
 
       <input
@@ -183,8 +168,8 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
         step={0.1}
         defaultValue={0}
         onChange={(e) => {
-          const t = Number(e.target.value);
-          run((mixer) => mixer.seek(t));
+          const time = Number(e.currentTarget.value);
+          run((mixer) => mixer.seek(time));
         }}
         aria-label="Seek"
       />
@@ -199,14 +184,7 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
               onClick={() => run((mixer) => mixer.select(i), i)}
             >
               {track.title}
-              {track.starred ? (
-                <>
-                  {' '}
-                  <span className="nf" aria-hidden>
-                    󰓎
-                  </span>
-                </>
-              ) : null}
+              {track.starred && star}
               {playback.unavailable.includes(i) ? ' (n/a)' : ''}
             </button>
           </li>

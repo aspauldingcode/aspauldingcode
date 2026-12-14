@@ -12,12 +12,12 @@ export type PreviewState = {
 };
 
 type Clip = { audio: AudioBuffer; index: number; lead: number };
-type Voice = {
-  clip: Clip;
+type Bookmark = { clip: Clip; offset: number };
+type Voice = Bookmark & {
   source: AudioBufferSourceNode;
   gain: GainNode;
   start: number;
-  offset: number;
+  triedNext?: boolean;
 };
 
 const FADE = 0.4;
@@ -73,26 +73,28 @@ export function createPreviewMixer(
   // Two correlated full-scale previews cannot clip at the middle of the fade.
   master.gain.value = Math.SQRT1_2;
   master.connect(context.destination);
-  let active: Voice | null = null;
+  // The foreground owns the selected track; it is either playing or bookmarked.
+  let foreground: Voice | Bookmark | null = null;
   let tail: Voice | null = null;
-  let paused: { clip: Clip; offset: number } | null = null;
   type Job = { index: number; abort: AbortController; auto: boolean; wake?: () => void };
   let request: Job | null = null;
-  let autoTried: Voice | null = null;
-  let index = 0;
+  let idleIndex = 0;
   let sealed = false;
   let tick: ReturnType<typeof setInterval> | undefined;
   const unavailable = new Set<number>();
 
+  const current = () => foreground?.clip.index ?? idleIndex;
+  const playing = () => foreground && 'source' in foreground ? foreground as Voice : null;
   const position = (v: Voice) => Math.min(v.clip.audio.duration, v.offset + Math.max(0, context.currentTime - v.start));
-  const publish = (error = '') => update({
-    index,
-    selected: request && !request.auto ? request.index : undefined,
-    error,
-    loading: !!request && (!request.auto || !active),
-    phase: active ? 'playing' : request ? 'loading' : error ? 'error' : paused ? 'paused' : 'idle',
-    unavailable: [...unavailable],
-  });
+  function publish(error = '') {
+    const active = playing();
+    update({
+      index: current(), selected: request && !request.auto ? request.index : undefined,
+      error, loading: !!request && (!request.auto || !active),
+      phase: active ? 'playing' : request ? 'loading' : error ? 'error' : foreground ? 'paused' : 'idle',
+      unavailable: [...unavailable],
+    });
+  }
 
   function cancel() {
     request?.abort.abort();
@@ -120,7 +122,7 @@ export function createPreviewMixer(
   }
 
   function start(clip: Clip, offset: number, overlap = FADE) {
-    const old = active;
+    const old = playing();
     const when = Math.max(context.currentTime + 0.012, old ? old.start + 0.025 : 0);
     const remaining = old ? old.clip.audio.duration - position(old) - (when - context.currentTime) : 0;
     const lead = offset === 0 ? Math.min(clip.lead, Math.max(0, remaining - overlap)) : 0;
@@ -130,22 +132,18 @@ export function createPreviewMixer(
     const gain = context.createGain();
     source.buffer = clip.audio;
     source.connect(gain).connect(master);
-    const voice = { clip, source, gain, start: when, offset };
+    const voice: Voice = { clip, source, gain, start: when, offset };
 
     source.onended = () => {
       source.disconnect();
       gain.disconnect();
       if (tail === voice) tail = null;
-      if (active !== voice) return;
-      active = null;
-      paused = { clip, offset: 0 };
+      if (foreground !== voice) return;
+      foreground = { clip, offset: 0 };
       stopClock();
       progress(clip.audio.duration, clip.audio.duration);
       publish();
-      if (!request && !sealed && autoTried !== voice) {
-        const next = nextIndex(index, 1);
-        if (next !== null) void select(next, true);
-      }
+      if (!voice.triedNext) advance();
     };
 
     gain.gain.setValueAtTime(0, when);
@@ -159,28 +157,31 @@ export function createPreviewMixer(
       gain.gain.linearRampToValueAtTime(1, when + 0.012);
     }
     source.start(when, offset);
-    active = voice;
-    paused = null;
-    autoTried = null;
-    index = clip.index;
+    foreground = voice;
     if (mayPrefetch && offset === 0) {
-      const nearby = [nextIndex(index, 1), nextIndex(index, -1)];
+      const nearby = [nextIndex(clip.index, 1), nextIndex(clip.index, -1)];
       warmth.prefetch(nearby.flatMap((n) => n === null ? [] : [tracks[n]!]));
     }
     progress(offset, clip.audio.duration);
     if (tick === undefined) {
       tick = setInterval(() => {
-        const v = active;
+        const v = playing();
         if (!v) return;
         const time = position(v);
         progress(time, v.clip.audio.duration);
-        if (request || autoTried === v || time < PREFETCH_AFTER) return;
-        autoTried = v;
-        const next = nextIndex(index, 1);
-        if (next !== null) void select(next, true);
+        if (request || v.triedNext || time < PREFETCH_AFTER) return;
+        v.triedNext = true;
+        advance();
       }, 125);
     }
+    request = null;
     publish();
+  }
+
+  function advance() {
+    if (request || sealed) return;
+    const next = nextIndex(current(), 1);
+    if (next !== null) void select(next, true);
   }
 
   async function select(candidate: number, auto = false) {
@@ -195,10 +196,10 @@ export function createPreviewMixer(
       return;
     }
     cancel();
-    if (candidate === active?.clip.index) { publish(); return; }
+    if (candidate === playing()?.clip.index) { publish(); return; }
     const job: Job = { index: candidate, abort: new AbortController(), auto };
     request = job;
-    if (!active && !paused) index = candidate;
+    if (!foreground) idleIndex = candidate;
     const { signal } = job.abort;
     const id = tracks[candidate]!;
     if (!warmth.has(id)) publish();
@@ -206,17 +207,15 @@ export function createPreviewMixer(
       const audio = await warmth.load(id, signal);
       const lead = leadIn(audio);
       while (tail && !signal.aborted) await wait(35, signal);
-      if (job.auto && active) {
-        const from = active;
-        while (active === from && job.auto && !signal.aborted && from.clip.audio.duration - position(from) > lead + FADE + 0.045) {
+      const from = playing();
+      if (job.auto && from) {
+        while (foreground === from && job.auto && !signal.aborted && from.clip.audio.duration - position(from) > lead + FADE + 0.045) {
           await wait(35, signal, (wake) => { job.wake = wake; });
         }
         job.wake = undefined;
       }
       signal.throwIfAborted();
       start({ audio, index: candidate, lead }, 0);
-      request = null;
-      publish();
     } catch (error) {
       if (signal.aborted || sealed || request !== job) return;
       request = null;
@@ -224,56 +223,54 @@ export function createPreviewMixer(
         unavailable.add(candidate);
         if (job.auto) {
           const next = nextIndex(candidate, 1);
-          if (next !== null && next !== index) { void select(next, true); return; }
+          if (next !== null && next !== current()) { void select(next, true); return; }
         }
         publish('Preview unavailable for this track.');
-      } else {
-        publish('Could not start the preview. Tap Play to retry.');
-      }
+      } else publish('Could not start the preview. Tap Play to retry.');
     }
   }
 
   return {
     select,
     step(direction: -1 | 1) {
-      const next = nextIndex((request?.auto ? null : request?.index) ?? index, direction);
-      if (next === active?.clip.index && request) { cancel(); publish(); }
-      else if (next !== null) void select(next);
+      const next = nextIndex((request?.auto ? null : request?.index) ?? current(), direction);
+      if (next !== null) void select(next);
     },
     toggle() {
+      const active = playing();
       if (active) {
         cancel();
-        paused = { clip: active.clip, offset: position(active) };
+        foreground = { clip: active.clip, offset: position(active) };
         release(active);
         if (tail) release(tail);
-        active = tail = null;
+        tail = null;
         stopClock();
         publish();
-      } else if (paused && !request) {
-        const { clip, offset } = paused;
-        start(clip, offset >= clip.audio.duration - 0.02 ? 0 : offset);
       } else if (!request) {
-        void select(index);
+        if (!foreground) return void select(current());
+        const { clip, offset } = foreground;
+        start(clip, offset >= clip.audio.duration - 0.02 ? 0 : offset);
       }
     },
     seek(time: number) {
       if (!Number.isFinite(time)) return;
+      const active = playing();
       if (active && !tail) {
         const clip = active.clip;
         cancel();
         start(clip, Math.min(Math.max(0, time), clip.audio.duration - 0.02), 0.025);
-      } else if (paused) {
-        paused.offset = Math.min(Math.max(0, time), paused.clip.audio.duration);
-        progress(paused.offset, paused.clip.audio.duration);
+      } else if (foreground && !active) {
+        foreground.offset = Math.min(Math.max(0, time), foreground.clip.audio.duration);
+        progress(foreground.offset, foreground.clip.audio.duration);
       }
     },
     close() {
       sealed = true;
       cancel();
       stopClock();
-      active?.source.stop();
+      playing()?.source.stop();
       tail?.source.stop();
-      active = tail = paused = null;
+      foreground = tail = null;
       master.disconnect();
     },
   };

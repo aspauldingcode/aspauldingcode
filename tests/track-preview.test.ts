@@ -1,40 +1,23 @@
-import { describe, expect, it, vi } from 'vitest';
-import { createPreviewLoader } from '@/lib/trackPreview';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { getTrackPreview } from '@/lib/previewAudio';
 
-const json = (data: unknown, status = 200) =>
-  new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+afterEach(() => vi.unstubAllGlobals());
 
-describe('ModernOrange preview requests', () => {
-  it('shares the first track preload and click without requesting the catalog', async () => {
-    let release!: (response: Response) => void;
-    const request = vi.fn(() => new Promise<Response>((resolve) => { release = resolve; }));
-    const load = createPreviewLoader(request as typeof fetch);
-    const preload = load('414437123');
-    const click = load('414437123');
-    expect(click).toBe(preload);
-    expect(request).toHaveBeenCalledExactlyOnceWith('/api/tidal-tracks?media=audio&ids=414437123', { signal: undefined });
-    release(json({ tracks: [{ id: '414437123', uri: '/preview.m3u8' }] }));
-    await expect(click).resolves.toMatchObject({ uri: '/preview.m3u8' });
+describe('TIDAL preview metadata', () => {
+  it('only requests the selected ID and uses the audio-only endpoint', async () => {
+    const signal = new AbortController().signal;
+    const request = vi.fn().mockResolvedValue(Response.json({ tracks: [{ id: '11', uri: null }, { id: '22', uri: '/demo' }] }));
+    vi.stubGlobal('fetch', request);
+    await expect(getTrackPreview('22', signal)).resolves.toMatchObject({ uri: '/demo' });
+    expect(request).toHaveBeenCalledExactlyOnceWith('/api/tidal-tracks?media=audio&ids=22', { signal });
   });
 
-  it('does not make a selected track wait for a different track preload', async () => {
-    const request = vi.fn((url: string) =>
-      url.endsWith('414338312')
-        ? Promise.resolve(json({ tracks: [{ id: '414338312', uri: '/donuts.m3u8' }] }))
-        : new Promise<Response>(() => undefined)
-    );
-    const load = createPreviewLoader(request as typeof fetch);
-    void load('414437123');
-    await expect(load('414338312')).resolves.toMatchObject({ uri: '/donuts.m3u8' });
-    expect(request).toHaveBeenCalledTimes(2);
-  });
-
-  it('does not cache a failed lookup and retries on the next tap', async () => {
-    const request = vi.fn()
-      .mockResolvedValueOnce(json({ error: 'temporarily unavailable' }, 503))
-      .mockResolvedValueOnce(json({ tracks: [{ id: '414338312', uri: '/donuts.m3u8' }] }));
-    const load = createPreviewLoader(request as typeof fetch);
-    await expect(load('414338312')).rejects.toThrow('Preview service unavailable');
-    await expect(load('414338312')).resolves.toMatchObject({ uri: '/donuts.m3u8' });
+  it('propagates upstream failures and lets a subsequent call retry', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(new Response(null, { status: 502 }))
+      .mockResolvedValueOnce(Response.json({ tracks: [] }))
+      .mockResolvedValueOnce(Response.json({ tracks: [{ id: '22', uri: null }] })));
+    await expect(getTrackPreview('22')).rejects.toThrow('Preview service unavailable');
+    await expect(getTrackPreview('22')).rejects.toThrow('Preview response missing the selected track');
+    await expect(getTrackPreview('22')).resolves.toMatchObject({ uri: null });
   });
 });

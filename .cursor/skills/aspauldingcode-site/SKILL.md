@@ -101,6 +101,8 @@ Nerd icons stay. `public/fonts/nerd-icons.woff2` is a tiny subset (`unicode-rang
 
 Keep the simple listening GUI in [`src/components/BandPlayer.tsx`](../../../src/components/BandPlayer.tsx): Listen (TIDAL preview), nerd prev / play / pause / next, cover, seek, track list with nerd stars. Decode short, clear TIDAL previews inside the lazy Web Audio mixer. The four release covers share one embedded document sprite; `coverSlot` matches the left-to-right order BladeWalker, Get Real, A Sidewalk, and Spacetion, Pt. 1. Do not restore the Persona5 `TidalPlayer` (slants, halftone, click-cover-only, autoplay). Do not strip the player to a store-link list.
 
+In the mixer, one foreground value owns the current track: a playing voice or a paused bookmark. Keep the fading tail and the pending selection separate; they may coexist, and an unresolved selection updates artwork without stopping the foreground. The prefetch pool owns request deduplication. Do not add another request cache at the catalog fetch or duplicate the transport state in React.
+
 Work-route parks panes at `visibility: hidden`, so Astro `client:visible` never intersects. Prepare retargets `astro-island` to `[data-work-island]`. Hydrate only the shown pane after the visibility flip (`hydrate-islands.ts`) with `client: 'only'` (extracted HTML has scripts stripped; `hydrateRoot` misses and leaves dead carousel / player buttons). Do not only preload `renderer-url`. Do not await hydrate inside `prepareSlug`.
 
 ## Engines (Blink / Gecko / WebKit)
