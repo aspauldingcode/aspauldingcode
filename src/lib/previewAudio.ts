@@ -9,6 +9,7 @@ function byteCache<T>(limit: number, size: (value: T) => number) {
   const entries = new Map<string, T>();
   let total = 0;
   return {
+    has: (id: string) => entries.has(id),
     get(id: string) {
       const value = entries.get(id);
       if (value === undefined) return;
@@ -30,19 +31,20 @@ function byteCache<T>(limit: number, size: (value: T) => number) {
   };
 }
 
-export function createPreviewAudioLoader(context: BaseAudioContext) {
+export function createPreviewAudioLoader(context: BaseAudioContext | (() => BaseAudioContext)) {
   // Cache decoded PCM for quick repeats, plus a smaller shared cache of
   // compressed previews for wider hopping and returning to the project.
-  const decoded = byteCache<AudioBuffer>(24 * 1024 * 1024,
+  const decoded = byteCache<AudioBuffer>(32 * 1024 * 1024,
     (audio) => 4 * audio.length * audio.numberOfChannels);
-  return async (id: string, signal: AbortSignal) => {
+  const load = async (id: string, signal: AbortSignal) => {
     signal.throwIfAborted();
     const resident = decoded.get(id);
     if (resident) return resident;
-    const audio = await loadPreviewAudio(context, id, signal, encoded);
+    const audio = await loadPreviewAudio(typeof context === 'function' ? context() : context, id, signal, encoded);
     decoded.set(id, audio);
     return audio;
   };
+  return Object.assign(load, { has: decoded.has });
 }
 
 export class PreviewUnavailable extends Error {}

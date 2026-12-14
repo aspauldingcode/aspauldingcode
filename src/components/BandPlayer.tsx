@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MusicTrack } from '@/content/types';
 import type { PreviewMixer, PreviewState } from '@/lib/previewMixer';
+import type { PreviewWarmth } from '@/lib/previewWarmth';
+
+function canWarm() {
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return !connection?.saveData && !connection?.effectiveType?.endsWith('2g') && !document.hidden;
+}
+
+type MixerModule = typeof import('@/lib/previewMixer');
 
 function mobilePlaybackSession() {
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
@@ -18,15 +26,55 @@ const initial: PreviewState = {
 export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
   const [playback, setPlayback] = useState(initial);
   const seek = useRef<HTMLInputElement>(null);
+  const player = useRef<HTMLDivElement>(null);
   const runtime = useRef<{ audio: AudioContext; mixer: Promise<PreviewMixer>; restoreSession?: () => void } | null>(null);
 
-  useEffect(() => () => {
-    const live = runtime.current;
-    runtime.current = null;
-    if (!live) return;
-    void live.mixer.then((mixer) => mixer.close()).catch(() => undefined);
-    void live.audio.close().catch(() => undefined);
-    live.restoreSession?.();
+  const warm = useRef<{ module?: Promise<MixerModule>; pool?: PreviewWarmth }>({});
+
+  function loadMixer() {
+    const session = warm.current;
+    return session.module ??= import('@/lib/previewMixer').then((module) => {
+      session.pool = module.createPreviewWarmth();
+      if (warm.current !== session) session.pool.close();
+      return module;
+    });
+  }
+
+  useEffect(() => {
+    // The project must be open; parked homepage panes never hydrate.
+    const first = catalog[0]?.id;
+    const session = warm.current;
+    let playerNear = false;
+    const prepare = () => {
+      if (!first || !canWarm() || runtime.current) return;
+      void loadMixer().then(() => {
+        if (warm.current !== session || runtime.current || !canWarm()) return;
+        const neighbors = playerNear ? [catalog[1]?.id, catalog.at(-1)?.id] : [];
+        session.pool?.prefetch([first, ...neighbors.filter((id): id is string => !!id)]);
+      }).catch(() => {});
+    };
+    const timer = window.setTimeout(prepare, 32);
+    const observer = canWarm() && player.current && typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(([entry]) => {
+          if (!entry?.isIntersecting) return;
+          playerNear = true;
+          observer?.disconnect();
+          prepare();
+        }, { rootMargin: '240px' })
+      : null;
+    if (observer && player.current) observer.observe(player.current);
+    return () => {
+      clearTimeout(timer);
+      observer?.disconnect();
+      const live = runtime.current;
+      runtime.current = null;
+      warm.current.pool?.close();
+      warm.current = {};
+      if (!live) return;
+      void live.mixer.then((mixer) => mixer.close()).catch(() => undefined);
+      void live.audio.close().catch(() => undefined);
+      live.restoreSession?.();
+    };
   }, [catalog]);
 
   function run(action: (mixer: PreviewMixer) => void | Promise<void>, first = playback.index) {
@@ -35,17 +83,22 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
       if (!live) {
         // Unlock Web Audio directly in the tap, before loading any mixer code or media.
         const audio = new AudioContext();
-        const mixer = import('@/lib/previewMixer').then(({ createPreviewMixer }) => {
-          if (audio.state === 'closed') throw new Error('Player closed');
+        const session = warm.current;
+        const mixer = loadMixer().then(({ createPreviewMixer }) => {
+          if (audio.state === 'closed' || !session.pool) throw new Error('Player closed');
           return createPreviewMixer(audio, catalog.map((track) => track.id), setPlayback, (time, duration) => {
             const range = seek.current;
             if (!range) return;
             if (Number(range.max) !== duration) range.max = String(duration);
             if (!range.matches(':active')) range.value = String(time);
-          });
+          }, session.pool, canWarm());
         });
         runtime.current = live = { audio, mixer, restoreSession: mobilePlaybackSession() };
-        setPlayback((state) => ({ ...state, selected: first, phase: 'loading', loading: true }));
+        const id = catalog[first]?.id;
+        const ready = id && session.pool?.has(id);
+        setPlayback((state) => ready
+          ? { ...state, selected: first }
+          : { ...state, selected: first, phase: 'loading', loading: true });
       }
       const selected = live;
       void Promise.all([selected.audio.resume(), selected.mixer]).then(([, mixer]) => {
@@ -64,7 +117,7 @@ export default function BandPlayer({ catalog }: { catalog: MusicTrack[] }) {
   const current = catalog[selected];
 
   return (
-    <div className="player" aria-busy={playback.loading}>
+    <div ref={player} className="player" aria-busy={playback.loading}>
       <div className="player-head">
         <p className="player-label">Listen (TIDAL preview)</p>
         {current?.coverSlot != null && (

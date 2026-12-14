@@ -136,3 +136,10 @@ Do not relabel SEO as "on-site search". Spell out Search engine optimization in 
 ## After you learn something
 
 If a change proves a new constraint, cost, or engine split, **append it to this skill** (or [reference.md](reference.md) if it is a table of numbers). Do not leave the lesson only in chat. Keep SKILL.md short: facts and verbs, not narrative.
+
+ModernOrange audio: warm the first clip only after opening the music project,
+and at most one neighboring preview at a time. An OfflineAudioContext decodes
+without enabling playback; only a user gesture creates/resumes the AudioContext.
+Parked homepage panes and Data Saver must not fetch speculative audio. Use the
+same in-flight decode for a tap, and keep the PCM cache byte-bounded. Measure
+warm playback separately from a tap that beats the network and from the fade.
