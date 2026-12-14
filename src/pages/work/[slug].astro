@@ -114,7 +114,7 @@ const catalog = project.tracks?.map((track) => ({ ...track, coverSlot: coverSlot
         {
           project.music && catalog?.length ? (
             <div style={{ '--cover-art': `url(${covers})` }}>
-              <BandPlayer client:visible catalog={catalog} />
+              <BandPlayer client:idle catalog={catalog} />
             </div>
           ) : null
         }

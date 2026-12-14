@@ -1,4 +1,6 @@
-import { createPreviewAudioLoader, PreviewUnavailable } from './previewAudio';
+import { PreviewUnavailable } from './previewAudio';
+import type { PreviewWarmth } from './previewWarmth';
+export { createPreviewWarmth } from './previewWarmth';
 
 export type PreviewState = {
   index: number;
@@ -44,7 +46,7 @@ function leadIn(audio: AudioBuffer) {
   return 0;
 }
 
-function wait(ms: number, signal: AbortSignal) {
+function wait(ms: number, signal: AbortSignal, setWake?: (wake: () => void) => void) {
   return new Promise<void>((resolve) => {
     if (signal.aborted) return resolve();
     const end = () => {
@@ -54,6 +56,7 @@ function wait(ms: number, signal: AbortSignal) {
     };
     const timer = setTimeout(end, ms);
     signal.addEventListener('abort', end, { once: true });
+    setWake?.(end);
   });
 }
 
@@ -62,8 +65,10 @@ export function createPreviewMixer(
   tracks: readonly string[],
   update: (state: PreviewState) => void,
   progress: (time: number, duration: number) => void,
+  warmth: PreviewWarmth,
+  mayPrefetch: boolean,
 ) {
-  const loadAudio = createPreviewAudioLoader(context);
+  warmth.attach(context);
   const master = context.createGain();
   // Two correlated full-scale previews cannot clip at the middle of the fade.
   master.gain.value = Math.SQRT1_2;
@@ -71,7 +76,8 @@ export function createPreviewMixer(
   let active: Voice | null = null;
   let tail: Voice | null = null;
   let paused: { clip: Clip; offset: number } | null = null;
-  let request: { index: number; abort: AbortController; auto: boolean } | null = null;
+  type Job = { index: number; abort: AbortController; auto: boolean; wake?: () => void };
+  let request: Job | null = null;
   let autoTried: Voice | null = null;
   let index = 0;
   let sealed = false;
@@ -157,6 +163,10 @@ export function createPreviewMixer(
     paused = null;
     autoTried = null;
     index = clip.index;
+    if (mayPrefetch && offset === 0) {
+      const nearby = [nextIndex(index, 1), nextIndex(index, -1)];
+      warmth.prefetch(nearby.flatMap((n) => n === null ? [] : [tracks[n]!]));
+    }
     progress(offset, clip.audio.duration);
     if (tick === undefined) {
       tick = setInterval(() => {
@@ -177,25 +187,31 @@ export function createPreviewMixer(
     if (sealed || !tracks[candidate]) return;
     if (request?.index === candidate) {
       // Promote an in-flight prefetch to a requested transition without starting over.
-      if (!auto && request.auto) { request.auto = false; publish(); }
+      if (!auto && request.auto) {
+        request.auto = false;
+        request.wake?.();
+        if (!warmth.has(tracks[candidate]!)) publish();
+      }
       return;
     }
     cancel();
     if (candidate === active?.clip.index) { publish(); return; }
-    const job = { index: candidate, abort: new AbortController(), auto };
+    const job: Job = { index: candidate, abort: new AbortController(), auto };
     request = job;
     if (!active && !paused) index = candidate;
     const { signal } = job.abort;
-    publish();
+    const id = tracks[candidate]!;
+    if (!warmth.has(id)) publish();
     try {
-      const audio = await loadAudio(tracks[candidate]!, signal);
+      const audio = await warmth.load(id, signal);
       const lead = leadIn(audio);
       while (tail && !signal.aborted) await wait(35, signal);
       if (job.auto && active) {
         const from = active;
         while (active === from && job.auto && !signal.aborted && from.clip.audio.duration - position(from) > lead + FADE + 0.045) {
-          await wait(35, signal);
+          await wait(35, signal, (wake) => { job.wake = wake; });
         }
+        job.wake = undefined;
       }
       signal.throwIfAborted();
       start({ audio, index: candidate, lead }, 0);
