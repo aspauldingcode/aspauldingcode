@@ -145,3 +145,5 @@ without enabling playback; only a user gesture creates/resumes the AudioContext.
 Parked homepage panes and Data Saver must not fetch speculative audio. Use the
 same in-flight decode for a tap, and keep the PCM cache byte-bounded. Measure
 warm playback separately from a tap that beats the network and from the fade.
+
+Graph startup and normal horizontal scrolling use the measured scroll geometry. Resolve the configured minimum width only in fit mode. Keep the graph controls in the initial module: splitting them out delays rapid WebKit scroll-to-graph interaction.

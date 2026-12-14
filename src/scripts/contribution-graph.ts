@@ -1,15 +1,3 @@
-type EdgeState = {
-  overflows: boolean;
-  canScrollLeft: boolean;
-  canScrollRight: boolean;
-};
-
-const IDLE: EdgeState = {
-  overflows: false,
-  canScrollLeft: false,
-  canScrollRight: false,
-};
-
 const EPS = 2;
 const FIT = '󰍽';
 const SCROLL = '󰘖';
@@ -37,44 +25,27 @@ function bindPanel(panel: HTMLElement) {
   if (!scroller || !wrap || !toolbar || !toggle || !icon || !label || !link) return;
 
   let preferFit = false;
-  let edges: EdgeState = IDLE;
-
-  const isFit = () => preferFit && edges.overflows;
-
-  function paint() {
-    const fit = isFit();
-    wrap.dataset.mode = fit ? 'fit' : 'scroll';
-    wrap.dataset.fadeLeft = edges.canScrollLeft ? '1' : '0';
-    wrap.dataset.fadeRight = edges.canScrollRight ? '1' : '0';
-    toolbar.hidden = !edges.overflows && (copy?.hidden ?? true);
-    toggle.hidden = !edges.overflows;
-    toggle.setAttribute('aria-pressed', fit ? 'true' : 'false');
-    icon.textContent = fit ? FIT : SCROLL;
-    label.textContent = fit ? 'Scroll left/right' : 'Show entire graph';
-  }
 
   function measure() {
-    const view = scroller.clientWidth;
-    const wouldOverflow = view + EPS < scrollMinPx(panel);
-
-    if (preferFit) {
-      edges = {
-        overflows: wouldOverflow,
-        canScrollLeft: false,
-        canScrollRight: false,
-      };
-      paint();
-      return;
-    }
-
     const { scrollLeft, scrollWidth, clientWidth } = scroller;
-    const overflows = scrollWidth > clientWidth + EPS;
-    edges = {
-      overflows,
-      canScrollLeft: overflows && scrollLeft > EPS,
-      canScrollRight: overflows && scrollLeft + clientWidth < scrollWidth - EPS,
-    };
-    paint();
+    // Only fit mode needs the hypothetical minimum width. In scroll mode the
+    // live geometry already tells us whether the graph fits.
+    const overflows = preferFit
+      ? clientWidth + EPS < scrollMinPx(panel)
+      : scrollWidth > clientWidth + EPS;
+    const fit = preferFit && overflows;
+    const scrolling = !preferFit && overflows;
+    const mode = fit ? 'fit' : 'scroll';
+    if (wrap.dataset.mode !== mode) {
+      wrap.dataset.mode = mode;
+      toggle.setAttribute('aria-pressed', fit ? 'true' : 'false');
+      icon.textContent = fit ? FIT : SCROLL;
+      label.textContent = fit ? 'Scroll left/right' : 'Show entire graph';
+    }
+    wrap.dataset.fadeLeft = scrolling && scrollLeft > EPS ? '1' : '0';
+    wrap.dataset.fadeRight = scrolling && scrollLeft + clientWidth < scrollWidth - EPS ? '1' : '0';
+    toolbar.hidden = !overflows && (copy?.hidden ?? true);
+    toggle.hidden = !overflows;
   }
 
   toggle.addEventListener('click', () => {
