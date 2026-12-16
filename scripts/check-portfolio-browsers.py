@@ -92,7 +92,7 @@ def main():
                         p.goto(origin + path, wait_until="load")
                         if width >= 1024 and path.startswith("/work/"):
                             # The desktop rail is fetched after idle hydration.
-                            p.locator(".split-main .profile-card-name").first.wait_for()
+                            p.locator(".split-main ul.projects").wait_for(state="attached")
                         p.evaluate("""async () => {
                           await document.fonts.ready;
                           await Promise.all([...document.images].filter(i => i.complete && i.naturalWidth)
