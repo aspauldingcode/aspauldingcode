@@ -1,6 +1,6 @@
 {
   "login": "aspauldingcode",
-  "generatedAt": "2026-12-16T03:45:11.964Z",
+  "generatedAt": "2026-12-16T18:57:31.293Z",
   "fromYear": 2023,
   "attributionOrgs": [
     "Wawona"
@@ -9,8 +9,8 @@
     "wawona/agent-device"
   ],
   "metrics": {
-    "commits": 6053,
-    "contributions": 7156,
+    "commits": 6059,
+    "contributions": 7162,
     "pullRequests": 105,
     "issues": 848,
     "reviews": 17,
@@ -20,21 +20,21 @@
     "followers": 78
   },
   "streak": {
-    "current": 5,
+    "current": 6,
     "longest": 26,
-    "totalActiveDays": 683
+    "totalActiveDays": 684
   },
   "languages": [
     {
       "name": "Python",
       "size": 22831938,
-      "percent": 32.1,
+      "percent": 32.3,
       "color": "#3572A5"
     },
     {
       "name": "Rust",
-      "size": 19503479,
-      "percent": 27.4,
+      "size": 19237953,
+      "percent": 27.2,
       "color": "#dea584"
     },
     {
@@ -46,25 +46,25 @@
     {
       "name": "Objective-C",
       "size": 4641252,
-      "percent": 6.5,
+      "percent": 6.6,
       "color": "#438eff"
     },
     {
       "name": "JavaScript",
-      "size": 4333942,
+      "size": 4330842,
       "percent": 6.1,
       "color": "#f1e05a"
     },
     {
       "name": "C",
       "size": 4152743,
-      "percent": 5.8,
+      "percent": 5.9,
       "color": "#555555"
     },
     {
       "name": "Nix",
-      "size": 3931977,
-      "percent": 5.5,
+      "size": 3929839,
+      "percent": 5.6,
       "color": "#7e7eff"
     },
     {
@@ -75,8 +75,8 @@
     },
     {
       "name": "Other",
-      "size": 3259938,
-      "percent": 4.6,
+      "size": 3141794,
+      "percent": 4.4,
       "color": "#8b949e"
     }
   ]
