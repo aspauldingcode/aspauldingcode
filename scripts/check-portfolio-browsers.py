@@ -3,6 +3,7 @@
 import argparse
 import os
 import re
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import sync_playwright
@@ -94,11 +95,35 @@ def main():
                           await Promise.all([...document.images].filter(i => i.complete && i.naturalWidth)
                             .map(i => i.decode().catch(() => {})));
                         }""")
-                        shot = p.screenshot(animations="disabled", caret="hide")
+                        p.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+                        # Compare text and page chrome, not the timing of media decode.
+                        # Masked media still occupies its real space; work artwork is
+                        # verified separately in the navigation check above.
+                        shot = p.screenshot(
+                            animations="disabled", caret="hide",
+                            style="img, video, iframe { visibility: hidden !important; }",
+                        )
+                        rects = p.evaluate("""() => [...document.querySelectorAll('h1,h2,h3,p,a,button')]
+                          .filter(el => el.getBoundingClientRect().width &&
+                            getComputedStyle(el).visibility === 'visible').map(el => {
+                              const r = document.createRange();
+                              r.selectNodeContents(el);
+                              return [el.innerText, ...[...r.getClientRects()].map(
+                                ({x,y,width,height}) => [x,y,width,height]
+                              )];
+                            })""")
                         if mode == "full":
-                            shots[path] = shot
-                        else:
-                            assert shots[path] == shot, f"Font rendering changed: {width}px {path}"
+                            shots[path] = (shot, rects)
+                        elif shots[path] != (shot, rects):
+                            root = Path("browser-diffs")
+                            root.mkdir(exist_ok=True)
+                            stem = f"{width}-{path.strip('/').replace('/', '-') or 'home'}"
+                            (root / f"{stem}-full.png").write_bytes(shots[path][0])
+                            (root / f"{stem}-split.png").write_bytes(shot)
+                            raise AssertionError(
+                                f"Font rendering changed: {width}px {path}; "
+                                f"text geometry equal: {shots[path][1] == rects}"
+                            )
                     # Force a glyph outside the compact range and check the original face.
                     widths[mode] = p.evaluate("""async () => {
                       await document.fonts.load('400 24px "IBM Plex Sans"', 'a§¥');
