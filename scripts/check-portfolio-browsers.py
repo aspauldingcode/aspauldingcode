@@ -90,6 +90,9 @@ def main():
                     p = ctx.new_page()
                     for path in ROUTES:
                         p.goto(origin + path, wait_until="load")
+                        if width >= 1024 and path.startswith("/work/"):
+                            # The desktop rail is fetched after idle hydration.
+                            p.locator(".split-main .profile-card-name").first.wait_for()
                         p.evaluate("""async () => {
                           await document.fonts.ready;
                           await Promise.all([...document.images].filter(i => i.complete && i.naturalWidth)
@@ -104,8 +107,12 @@ def main():
                             style="img, video, iframe { visibility: hidden !important; }",
                         )
                         rects = p.evaluate("""() => [...document.querySelectorAll('h1,h2,h3,p,a,button')]
-                          .filter(el => el.getBoundingClientRect().width &&
-                            getComputedStyle(el).visibility === 'visible').map(el => {
+                          .filter(el => {
+                            const r = el.getBoundingClientRect();
+                            return r.width && r.bottom > 0 && r.top < innerHeight &&
+                              r.right > 0 && r.left < innerWidth &&
+                              getComputedStyle(el).visibility === 'visible';
+                          }).map(el => {
                               const r = document.createRange();
                               r.selectNodeContents(el);
                               return [el.innerText, ...[...r.getClientRects()].map(
