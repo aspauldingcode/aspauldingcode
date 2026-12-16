@@ -95,7 +95,7 @@ Run Audit on `/` after HomePage, hire bar, or graph edits. Idle wrap injects fiv
 
 ## Fonts
 
-IBM Plex latin 400/600/700 as **woff2 only** in [`src/styles/globals.css`](../../../src/styles/globals.css). Plex uses `font-display: optional` (not `swap`): a second `@font-face` or a route swap must not paint fallback then Plex. Work-route injects `work.css` only (`sheetsToInject`). Do not append `globals.css` again during prepare. Await `document.fonts.ready` before the idle pre-paint. Do not re-import Fontsource CSS (it adds woff fallbacks).
+IBM Plex 400/600/700 use WOFF2 core subsets with complementary full Latin fallbacks in [portfolio-fonts.css](../../../src/styles/portfolio-fonts.css). Regenerate via `scripts/subset-portfolio-fonts.py`. Keep `font-display: optional` and disjoint Unicode ranges for each weight. Verify the cold page requests only the three core fonts, and compare screenshots and uncommon-glyph fallback against the full originals in Chromium, Firefox and WebKit. Work-route injects `work.css` only, never globals again. Do not import Fontsource CSS (it adds WOFF fallbacks).
 
 Nerd icons stay. `public/fonts/nerd-icons.woff2` is a tiny subset (`unicode-range` in globals). That face uses `font-display: swap`. `optional` drops private-use glyphs for the rest of the page view if the subset is late (graph toggle, carousel, BandPlayer). Preload the woff2 in [`src/layouts/Base.astro`](../../../src/layouts/Base.astro). Do not restore the full Nerd Font TTFs. Add a glyph to the subset and `unicode-range` before using a new `.nf` codepoint.
 

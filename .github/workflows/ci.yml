@@ -68,3 +68,42 @@ jobs:
           path: |
             bench/latest.json
             .lighthouseci
+
+  browser:
+    name: Browser (${{ matrix.engine }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run build
+      - run: python -m pip install playwright==1.62.0
+      - run: python -m playwright install --with-deps ${{ matrix.engine }}
+      - name: Test cold fonts, appearance and navigation
+        run: |
+          node scripts/preview-static.mjs &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 60); do
+            curl -sf http://127.0.0.1:3000/ >/dev/null && break
+            sleep 1
+          done
+          python scripts/check-portfolio-browsers.py ${{ matrix.engine }}
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: font-diffs-${{ matrix.engine }}
+          path: browser-diffs/
+          if-no-files-found: ignore

@@ -179,7 +179,9 @@ describe('work route', () => {
     expect(route).toContain("classList.toggle('work-open'");
     expect(globals).toContain('content-visibility: hidden');
     expect(globals).toContain('grid-area: 1 / 1');
-    expect(globals).toContain('font-display: optional');
+    expect(globals).toContain('@import "./portfolio-fonts.css"');
+    const fonts = readFileSync(path.join(root, 'src/styles/portfolio-fonts.css'), 'utf8');
+    expect(fonts.match(/font-display: optional/g)).toHaveLength(6);
     expect(globals).toMatch(/Symbols Nerd Font[\s\S]*font-display: swap/);
     expect(globals).toContain('[data-work-island]');
     expect(route).toContain('retargetWorkIslands');
