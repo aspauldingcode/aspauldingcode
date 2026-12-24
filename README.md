@@ -50,7 +50,7 @@ Bachelor of Science in Computer Science at Eastern Washington University (expect
 
 ## Site lab
 
-[aspauldingcode.com](https://aspauldingcode.com) measured 7 Sep 2026 with `npm run bench`. Frameworks are checked weekly and on each Portfolio tests / Vercel build.
+[aspauldingcode.com](https://aspauldingcode.com) measured 24 Dec 2026 with `node scripts/bench-assets.mjs`. Frameworks are checked weekly and on each Portfolio tests / Vercel build.
 
 | Lab | Score |
 | --- | ---: |
@@ -58,7 +58,7 @@ Bachelor of Science in Computer Science at Eastern Washington University (expect
 | Speed | 100 / 100 |
 | Frameworks | up to date |
 
-Search engine optimization (SEO) here is on-site only: unique `/work` HTML, www canonicals, robots, sitemap, and query-shaped titles. It is not a ranking guarantee and does not score LinkedIn, GitHub, or wawona.io. Speed is first-load JavaScript and CSS vs a static-first budget: homepage script is 19 KiB (Next.js was 427 KB). Frameworks are Astro, the Vercel adapter, React, and their current major line. A newer major is listed in CI, not a fail.
+Search engine optimization (SEO) here is on-site only: unique `/work` HTML, www canonicals, robots, sitemap, and query-shaped titles. It is not a ranking guarantee and does not score LinkedIn, GitHub, or wawona.io. Speed is first-load JavaScript and CSS vs a static-first budget: homepage script is 18 KiB (Next.js was 427 KB). Frameworks are Astro, the Vercel adapter, React, and their current major line. A newer major is listed in CI, not a fail.
 
 ---
 
