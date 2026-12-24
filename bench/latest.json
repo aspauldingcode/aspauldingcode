@@ -1,6 +1,6 @@
 {
   "framework": "astro",
-  "measuredAt": "2026-12-13",
+  "measuredAt": "2026-12-24",
   "origin": "http://127.0.0.1:3000",
   "seoScore": 100,
   "speedScore": 100,
@@ -61,16 +61,16 @@
   },
   "speed": {
     "score": 100,
-    "homepageScriptKb": 19,
+    "homepageScriptKb": 18,
     "nextHomepageScriptKb": 427
   },
   "routes": {
     "/": {
       "path": "/",
       "status": 200,
-      "htmlBytes": 103037,
-      "scriptBytes": 19304,
-      "styleBytes": 22397,
+      "htmlBytes": 105144,
+      "scriptBytes": 18145,
+      "styleBytes": 24292,
       "containsEducation": true,
       "containsContactForm": true,
       "title": "Alex Spaulding / Systems Software / Apple Platforms / Compositors",
@@ -80,9 +80,9 @@
     "/work/wawona": {
       "path": "/work/wawona",
       "status": 200,
-      "htmlBytes": 29987,
-      "scriptBytes": 5058,
-      "styleBytes": 41069,
+      "htmlBytes": 32081,
+      "scriptBytes": 5615,
+      "styleBytes": 44607,
       "containsEducation": false,
       "containsContactForm": false,
       "title": "Wawona: rootless, portable Wayland compositor / Alex Spaulding",
@@ -92,9 +92,9 @@
     "/work/whisperer": {
       "path": "/work/whisperer",
       "status": 200,
-      "htmlBytes": 28365,
-      "scriptBytes": 5058,
-      "styleBytes": 41069,
+      "htmlBytes": 28582,
+      "scriptBytes": 5615,
+      "styleBytes": 44607,
       "containsEducation": false,
       "containsContactForm": false,
       "title": "Whisperer: ChatGPT for Apple Watch / Alex Spaulding",
@@ -104,9 +104,9 @@
     "/work/modernorange-band": {
       "path": "/work/modernorange-band",
       "status": 200,
-      "htmlBytes": 35415,
-      "scriptBytes": 5058,
-      "styleBytes": 41069,
+      "htmlBytes": 55905,
+      "scriptBytes": 5615,
+      "styleBytes": 44607,
       "containsEducation": false,
       "containsContactForm": false,
       "title": "ModernOrange Band / Alex Spaulding",
