@@ -101,6 +101,29 @@ def main():
             executable_path=os.getenv("BROWSER_EXECUTABLE") or None
         )
         print(args.engine, browser.version, flush=True)
+        # A user may scroll before the lazy router creates the shell. Control
+        # idle delivery to test the actual reparenting path without a timing race.
+        for width, dpr in [(390, 3), (1440, 2)]:
+            with browser.new_context(viewport={"width": width, "height": 900},
+                                     device_scale_factor=dpr, reduced_motion="reduce") as ctx:
+                ctx.add_init_script("""(() => {
+                    const q = [];
+                    window.requestIdleCallback = callback => { q.push(callback); return q.length; };
+                    window.__releaseIdle = () => q.splice(0).forEach(cb =>
+                        cb({didTimeout:false,timeRemaining:()=>10}));
+                })()""")
+                ctx.route("**/*", route)
+                page = ctx.new_page()
+                page.goto(origin + "/")
+                page.locator("[data-nav-ready]").wait_for(state="attached")
+                assert page.locator(".split-shell").count() == 0
+                page.evaluate("scrollTo({top:53,behavior:'instant'})")
+                page.wait_for_function("Math.abs(scrollY-53)<=1")
+                page.evaluate("window.__releaseIdle()")
+                page.locator(".split-shell[data-home-shell]").wait_for(state="attached")
+                page.evaluate("() => new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+                assert abs(page.evaluate("scrollY") - 53) <= 1
+                observations.append({"phase":"pre-idle-root-scroll","viewport":width,"dpr":dpr,"rootScroll":page.evaluate("scrollY")})
         # SSR independently of runtime and network; each width crosses the same 64rem breakpoint.
         for width, dpr in [(390, 3), (1023, 1), (1024, 2), (1025, 3), (1440, 1)]:
             with browser.new_context(viewport={"width": width, "height": 900},
@@ -214,10 +237,15 @@ def main():
             check(page, 1440, "direct-back")
             assert page.locator("[data-direct-slot]:not([hidden])").count() == 1
         browser.close()
-    assert not errors, errors
+    # Match the existing title-raster gate: this browser-native ResizeObserver
+    # warning is documented on the unchanged WebKit baseline during resizing.
+    known = "ResizeObserver loop completed with undelivered notifications."
+    warnings = [e for e in errors if args.engine == "webkit" and e == known]
+    unexpected = [e for e in errors if args.engine != "webkit" or e != known]
+    assert not unexpected, unexpected
     (args.output / "results.json").write_text(json.dumps({"engine": args.engine,
-        "observations": observations, "errors": errors}, indent=2))
-    print(f"{len(observations)} responsive first-paint/history/resize observations", flush=True)
+        "observations": observations, "errors": unexpected, "known_warnings": warnings}, indent=2))
+    print(f"{len(observations)} responsive first-paint/history/resize observations; {len(warnings)} known browser warnings", flush=True)
 
 
 if __name__ == "__main__":

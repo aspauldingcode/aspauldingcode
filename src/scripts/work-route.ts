@@ -123,6 +123,9 @@ function ensureShell(): HTMLElement | null {
   const existing = document.querySelector('.split-shell');
   if (existing instanceof HTMLElement) return existing;
 
+  // The home router is lazy. Reparenting an already-scrolled document
+  // momentarily collapses its scrollport in WebKit; preserve the user's offset.
+  const rootScroll = window.scrollY;
   const shell = document.createElement('div');
   shell.className = 'split-shell';
   shell.setAttribute('data-home-shell', '');
@@ -147,6 +150,7 @@ function ensureShell(): HTMLElement | null {
     if (node === header) continue;
     main.append(node);
   }
+  if (rootScroll) window.scrollTo({ top: rootScroll, behavior: 'instant' });
   return shell;
 }
 
