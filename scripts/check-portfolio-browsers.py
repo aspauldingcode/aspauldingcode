@@ -72,6 +72,14 @@ def main():
             page.wait_for_function("""() => [...document.images].some(i =>
               i.classList.contains('carousel-img') && i.naturalWidth &&
               i.getBoundingClientRect().width > 0 && getComputedStyle(i).visibility === 'visible')""")
+            atlas = page.locator('.project-detail a[href="https://wawona.io/compatibility/"]').filter(visible=True)
+            assert atlas.count() == 1
+            assert atlas.get_attribute("target") == "_blank"
+            assert set(atlas.get_attribute("rel").split()) == {"noopener", "noreferrer"}
+            body = page.locator(".project-body").filter(visible=True)
+            assert "where implemented" in body.inner_text()
+            assert "Weston is not bundled in current Wawona" in body.inner_text()
+            assert page.locator('img[alt="Historical Wawona experiment running Weston on macOS"]').count() >= 1
             assert paths.count("/work/wawona") == 1, paths
             page.go_back(wait_until="domcontentloaded")
             page.wait_for_url(origin + "/")
