@@ -1,4 +1,6 @@
-export type ProjectLink = { label: string; href: string; external?: boolean };
+import type { MusicServiceIcon } from '@/lib/musicServiceIcons';
+
+export type ProjectLink = { label: string; href: string; external?: boolean; icon?: MusicServiceIcon };
 
 export type MusicTrack = {
   id: string;

@@ -105,6 +105,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          name: music-links-${{ matrix.engine }}
+          path: music-link-proof/
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
           name: title-raster-${{ matrix.engine }}
           path: title-raster-proof/
           if-no-files-found: ignore

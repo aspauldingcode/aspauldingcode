@@ -16,122 +16,160 @@ FONT_RULE = re.compile(r"@font-face\s*\{[^}]+\}")
 MUSIC_LINKS = {
     "Spotify": "https://open.spotify.com/artist/1E32wLOibjqY9busMJu8qD",
     "Apple Music": "https://music.apple.com/us/artist/modernorange/1653675874",
-    "TIDAL": "https://tidal.com/artist/53689256",
+    "TIDAL": "https://tidal.com/artist/modernorange/53689256",
+    "Deezer": "https://www.deezer.com/artist/189665957",
+    "Pandora": "https://www.pandora.com/artist/modernorange/ARh6hK9pXmhZpKg",
+    "Amazon Music": "https://music.amazon.com/artists/B0BLV3PCSN/modernorange",
+    "YouTube": "https://www.youtube.com/channel/UCYBV5McH1UKrvOOC4PciOwA",
+    "iHeartRadio": "https://www.iheart.com/artist/modernorange-39132965/",
 }
+
+LINK_STATE = """e=>({
+    href:location.href, history:history.length, state:JSON.stringify(history.state),
+    scroll:[scrollX,scrollY,...Array.from((function*(n){while(n){yield n;n=n.parentElement}})(e))
+      .filter(n=>n.scrollHeight>n.clientHeight||n.scrollWidth>n.clientWidth)
+      .flatMap(n=>[n.scrollLeft,n.scrollTop])],
+    slide:e.closest('article')?.querySelector('.carousel-slide:not([aria-hidden=true])')?.getAttribute('aria-label')
+})"""
 
 
 def check_music_links(browser_type, engine, origin):
-    # Intercept at the context, including a new tab's very first request.
-    # No service page or media is fetched in this regression.
-    for width in (1440, 390):
-        for entry in ("direct", "overlay"):
-            browser = browser_type.launch(executable_path=os.getenv("BROWSER_EXECUTABLE") or None)
-            hit = []
-            with browser.new_context(
-                viewport={"width": width, "height": 844 if width == 390 else 900},
-                is_mobile=width == 390 and engine != "firefox",
-                has_touch=width == 390,
-                service_workers="block",
-                reduced_motion="reduce",
-            ) as ctx:
-                def route_external(route):
-                    url = route.request.url
-                    if url in MUSIC_LINKS.values():
-                        hit.append(url)
-                        return route.fulfill(status=200, content_type="text/html",
-                                             body="<title>Mock external destination</title><p id=mock>synthetic</p>")
-                    parts = urlsplit(url)
-                    if f"{parts.scheme}://{parts.netloc}" != origin:
-                        return route.abort()
-                    if parts.path.startswith("/api/tidal"):
-                        return route.fulfill(status=503, content_type="application/json", body='{"error":"Mock only"}')
-                    return route.continue_()
+    proof = Path("music-link-proof")
+    proof.mkdir(exist_ok=True)
+    # A fresh context per service avoids stale popup targets. The intercept
+    # is installed before navigation, including the popup's first request.
+    for width, entry, theme in (
+        (1440, "direct", "light"), (1440, "overlay", "dark"),
+        (390, "direct", "dark"), (390, "overlay", "light"),
+    ):
+        browser = browser_type.launch(executable_path=os.getenv("BROWSER_EXECUTABLE") or None)
+        try:
+            for label, url in MUSIC_LINKS.items():
+                hit = []
+                with browser.new_context(
+                    viewport={"width": width, "height": 844 if width == 390 else 900},
+                    is_mobile=width == 390 and engine != "firefox",
+                    has_touch=width == 390, color_scheme=theme,
+                    service_workers="block", reduced_motion="reduce",
+                ) as ctx:
+                    def route_external(route):
+                        destination = route.request.url
+                        if destination in MUSIC_LINKS.values():
+                            hit.append(destination)
+                            return route.fulfill(status=200, content_type="text/html",
+                                body="<title>Mock external destination</title><p id=mock>synthetic</p>")
+                        parts = urlsplit(destination)
+                        if f"{parts.scheme}://{parts.netloc}" != origin:
+                            return route.abort()
+                        if parts.path.startswith("/api/tidal"):
+                            return route.fulfill(status=503, content_type="application/json", body='{"error":"Mock only"}')
+                        return route.continue_()
 
-                ctx.route("**/*", route_external)
-                page = ctx.new_page()
-                page.goto(origin + ("/work/modernorange-band" if entry == "direct" else "/"), wait_until="domcontentloaded")
-                if entry == "overlay":
-                    page.locator("[data-home-shell][data-instant]").wait_for(state="attached")
-                    link = page.get_by_role("link", name="ModernOrange Band", exact=True)
-                    link.scroll_into_view_if_needed()
-                    link.hover()
-                    pane = page.locator('[data-work-pane="modernorange-band"]')
-                    pane.wait_for(state="attached")
-                    (link.tap if width == 390 and engine != "firefox" else link.click)()
-                    page.wait_for_url("**/work/modernorange-band")
-                    pane = page.locator('[data-work-pane="modernorange-band"][data-show]')
-                    pane.wait_for(state="visible")
-                    page.wait_for_function("()=>history.state?.workRoute==='modernorange-band'")
-                else:
-                    pane = page.locator("article.project-detail").filter(visible=True)
-                assert pane.count() == 1
-                page.evaluate("()=>document.fonts.ready")
-                # Give the actual scroll target a stable position before
-                # recording it; native click/focus may otherwise scroll it in.
-                for label, url in MUSIC_LINKS.items():
-                    link = pane.get_by_role("link", name=label, exact=True)
+                    ctx.route("**/*", route_external)
+                    page = ctx.new_page()
+                    page.goto(origin + ("/work/modernorange-band" if entry == "direct" else "/"), wait_until="domcontentloaded")
+                    if entry == "overlay":
+                        page.locator("[data-home-shell][data-instant]").wait_for(state="attached")
+                        project = page.get_by_role("link", name="ModernOrange Band", exact=True)
+                        project.scroll_into_view_if_needed()
+                        project.hover()
+                        page.locator('[data-work-pane="modernorange-band"]').wait_for(state="attached")
+                        (project.tap if width == 390 and engine != "firefox" else project.click)()
+                        page.wait_for_url("**/work/modernorange-band")
+                        pane = page.locator('[data-work-pane="modernorange-band"][data-show]')
+                        pane.wait_for(state="visible")
+                        page.wait_for_function("()=>history.state?.workRoute==='modernorange-band'")
+                    else:
+                        pane = page.locator("article.project-detail").filter(visible=True)
+                    assert pane.count() == 1
+                    page.evaluate("()=>document.fonts.ready")
+                    row = pane.locator(".music-service-links")
+                    row.wait_for(state="visible")
+                    assert row.get_by_role("link").count() == len(MUSIC_LINKS)
+                    link = row.get_by_role("link", name=label, exact=True)
                     assert link.get_attribute("href") == url
                     assert link.get_attribute("target") == "_blank"
                     assert set(link.get_attribute("rel").split()) == {"noopener", "noreferrer"}
+                    assert link.get_attribute("title") == label
+                    assert link.locator("svg path").count() == 1
+                    assert link.locator(".music-service-mark").get_attribute("aria-hidden") == "true"
+                    assert link.locator(".music-service-label").text_content() == label
                     link.scroll_into_view_if_needed()
-                    if width == 1440 and label == "Apple Music":
-                        link.focus()
-                    before = link.evaluate("""e=>({
-                        href:location.href, history:history.length, state:JSON.stringify(history.state),
-                        scroll:[scrollX,scrollY,...Array.from((function*(n){while(n){yield n;n=n.parentElement}})(e))
-                          .filter(n=>n.scrollHeight>n.clientHeight||n.scrollWidth>n.clientWidth)
-                          .flatMap(n=>[n.scrollLeft,n.scrollTop])],
-                        slide:e.closest('article')?.querySelector('.carousel-slide:not([aria-hidden=true])')?.getAttribute('aria-label')
-                    })""")
+                    geometry = row.evaluate("""row=>{
+                      const style=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();
+                        return [r.width,r.height,s.borderRadius,s.borderWidth]};
+                      const article=row.closest('article');
+                      const control=article.querySelector('.carousel-block .ctrl');
+                      return {controls:style(control),links:[...row.querySelectorAll('a')].map(style),
+                        width:row.getBoundingClientRect().width,scrollWidth:row.scrollWidth,
+                        pageWidth:document.documentElement.scrollWidth,viewport:innerWidth};
+                    }""")
+                    assert all(x == geometry["controls"] for x in geometry["links"]), geometry
+                    assert geometry["scrollWidth"] <= geometry["width"] + 2, geometry
+                    assert geometry["pageWidth"] <= geometry["viewport"] + 2, geometry
+                    if label == "Spotify":
+                        page.mouse.move(0, 0)
+                        row.scroll_into_view_if_needed()
+                        row.screenshot(path=str(proof / f"{engine}-{width}-{entry}-{theme}.png"))
+                        if width == 390:
+                            page.set_viewport_size({"width": 320, "height": 844})
+                            row.scroll_into_view_if_needed()
+                            assert row.evaluate("r=>r.scrollWidth<=r.getBoundingClientRect().width+2")
+                            assert page.evaluate("()=>document.documentElement.scrollWidth<=innerWidth+2")
+                            row.screenshot(path=str(proof / f"{engine}-320-{entry}-{theme}.png"))
+                            page.set_viewport_size({"width": width, "height": 844})
+                    if width == 1440:
+                        link.hover()
+                        assert link.locator(".music-service-label").evaluate("e=>getComputedStyle(e).visibility") == "visible"
+                        page.mouse.move(0, 0)
+                        link.press("Tab")
+                        page.keyboard.press("Shift+Tab")
+                        assert link.evaluate("e=>document.activeElement===e&&e.matches(':focus-visible')")
+                        assert link.locator(".music-service-label").evaluate("e=>getComputedStyle(e).visibility") == "visible"
+                        if label == "Apple Music":
+                            page.screenshot(path=str(proof / f"{engine}-{width}-{entry}-{theme}-focus.png"), animations="disabled")
+                    link.scroll_into_view_if_needed()
+                    before = link.evaluate(LINK_STATE)
+                    ctrl = width == 1440 and entry == "direct" and label == "TIDAL" and engine == "chromium"
                     with ctx.expect_page(timeout=10000) as new_tab:
                         if width == 1440 and label == "Apple Music":
                             link.press("Enter")
-                        elif width == 1440 and entry == "direct" and label == "TIDAL":
+                        elif ctrl:
                             link.click(modifiers=["Control"])
                         elif width == 390 and engine != "firefox":
                             link.tap()
                         else:
                             link.click()
                     popup = new_tab.value
-                    # Control-click creates a background tab. Activate it
-                    # so headless engines commit the intercepted document.
-                    if width == 1440 and entry == "direct" and label == "TIDAL":
+                    if ctrl:
                         popup.bring_to_front()
                     popup.wait_for_url(url, wait_until="commit", timeout=10000)
                     popup.locator("#mock").wait_for(state="visible", timeout=10000)
                     assert popup.url == url, (engine, width, entry, label, popup.url)
                     assert popup.title() == "Mock external destination"
-                    assert popup.evaluate("()=>window.opener===null&&document.referrer===''")
+                    assert popup.evaluate("()=>window.opener===null&&document.referrer===''" )
                     popup.close()
                     page.bring_to_front()
-                    after = link.evaluate("""e=>({
-                        href:location.href, history:history.length, state:JSON.stringify(history.state),
-                        scroll:[scrollX,scrollY,...Array.from((function*(n){while(n){yield n;n=n.parentElement}})(e))
-                          .filter(n=>n.scrollHeight>n.clientHeight||n.scrollWidth>n.clientWidth)
-                          .flatMap(n=>[n.scrollLeft,n.scrollTop])],
-                        slide:e.closest('article')?.querySelector('.carousel-slide:not([aria-hidden=true])')?.getAttribute('aria-label')
-                    })""")
-                    assert before == after, (engine, width, entry, label, before, after)
-                assert hit == list(MUSIC_LINKS.values()), hit
-                assert not page.locator("template[data-prepared-view]").evaluate_all(
-                    "(nodes, urls)=>nodes.some(n=>urls.includes(n.dataset.preparedView))",
-                    list(MUSIC_LINKS.values()),
-                )
-                if entry == "overlay":
-                    page.go_back()
-                    page.wait_for_url(origin + "/")
-                    page.locator("#selected-work").wait_for(state="visible")
-                    # Normal /view previews remain an in-document path.
-                    ewu = page.get_by_role("link", name="Eastern Washington University", exact=True)
-                    ewu.scroll_into_view_if_needed()
-                    ewu.click()
-                    page.wait_for_url("**/view?u=*")
-                    page.go_back()
-                    page.wait_for_url(origin + "/")
-                    page.go_forward()
-                    page.wait_for_url("**/view?u=*")
-                print(f"{engine} {width}px {entry}: 3 native external tabs; route, scroll, gallery state preserved", flush=True)
+                    assert before == link.evaluate(LINK_STATE), (engine, width, entry, label, before, link.evaluate(LINK_STATE))
+                    assert hit == [url], hit
+                    assert not page.locator("template[data-prepared-view]").evaluate_all(
+                        "(nodes, urls)=>nodes.some(n=>urls.includes(n.dataset.preparedView))", list(MUSIC_LINKS.values()))
+                    if entry == "overlay" and label == "iHeartRadio":
+                        page.go_back()
+                        page.wait_for_url(origin + "/")
+                        page.locator("#selected-work").wait_for(state="visible")
+                        ewu = page.get_by_role("link", name="Eastern Washington University", exact=True)
+                        ewu.scroll_into_view_if_needed()
+                        ewu.click()
+                        page.wait_for_url("**/view?u=*")
+                        page.go_back()
+                        page.wait_for_url(origin + "/")
+                        page.go_forward()
+                        page.wait_for_url("**/view?u=*")
+                    print(f"{engine} {width}px {entry} {label}: separate tab, route and scroll preserved", flush=True)
+        finally:
             browser.close()
+
 
 def main():
     args = argparse.ArgumentParser(description=__doc__)

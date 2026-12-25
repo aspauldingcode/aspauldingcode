@@ -26,12 +26,35 @@ links:
   - label: Spotify
     href: https://open.spotify.com/artist/1E32wLOibjqY9busMJu8qD
     external: true
+    icon: spotify
   - label: Apple Music
     href: https://music.apple.com/us/artist/modernorange/1653675874
     external: true
+    icon: applemusic
   - label: TIDAL
-    href: https://tidal.com/artist/53689256
+    href: https://tidal.com/artist/modernorange/53689256
     external: true
+    icon: tidal
+  - label: Deezer
+    href: https://www.deezer.com/artist/189665957
+    external: true
+    icon: deezer
+  - label: Pandora
+    href: https://www.pandora.com/artist/modernorange/ARh6hK9pXmhZpKg
+    external: true
+    icon: pandora
+  - label: Amazon Music
+    href: https://music.amazon.com/artists/B0BLV3PCSN/modernorange
+    external: true
+    icon: amazonmusic
+  - label: YouTube
+    href: https://www.youtube.com/channel/UCYBV5McH1UKrvOOC4PciOwA
+    external: true
+    icon: youtube
+  - label: iHeartRadio
+    href: https://www.iheart.com/artist/modernorange-39132965/
+    external: true
+    icon: iheartradio
 tracks:
   - id: "414437123"
     title: BladeWalker
@@ -63,4 +86,4 @@ tracks:
 
 ModernOrange wrote original songs and handled the full production stack: vocals, multitrack recording, synthesizers, virtual instruments, plugins, FX, mixing, and mastering. The band designed custom album artwork, performed live, and marketed releases across social platforms.
 
-The project is no longer active as a touring band, but the catalog remains on streaming services. Use the player below for TIDAL previews, or open Spotify, Apple Music, or TIDAL for the full discography.
+The project is no longer active as a touring band, but the catalog remains on streaming services. Use the player below for TIDAL previews, find releases on the linked music services, or visit the band’s YouTube channel.

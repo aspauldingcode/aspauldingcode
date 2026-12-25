@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { musicServiceIcons } from '@/lib/musicServiceIcons';
 import { getProject } from '@/content/projects';
 import { authoredPreviewCard } from '@/lib/authoredPreviewCard';
 import { portfolioPreviewLinks, projectPreviewLinks, uniquePreviewLinks } from '@/lib/preparedPreviews';
@@ -20,14 +21,20 @@ describe('prepared portfolio previews', () => {
   it('keeps ModernOrange music services as direct external links, not speculative previews', () => {
     const project = getProject('modernorange-band')!;
     expect(project.links).toEqual([
-      { label: 'Spotify', href: 'https://open.spotify.com/artist/1E32wLOibjqY9busMJu8qD', external: true },
-      { label: 'Apple Music', href: 'https://music.apple.com/us/artist/modernorange/1653675874', external: true },
-      { label: 'TIDAL', href: 'https://tidal.com/artist/53689256', external: true },
+      { label: 'Spotify', href: 'https://open.spotify.com/artist/1E32wLOibjqY9busMJu8qD', external: true, icon: 'spotify' },
+      { label: 'Apple Music', href: 'https://music.apple.com/us/artist/modernorange/1653675874', external: true, icon: 'applemusic' },
+      { label: 'TIDAL', href: 'https://tidal.com/artist/modernorange/53689256', external: true, icon: 'tidal' },
+      { label: 'Deezer', href: 'https://www.deezer.com/artist/189665957', external: true, icon: 'deezer' },
+      { label: 'Pandora', href: 'https://www.pandora.com/artist/modernorange/ARh6hK9pXmhZpKg', external: true, icon: 'pandora' },
+      { label: 'Amazon Music', href: 'https://music.amazon.com/artists/B0BLV3PCSN/modernorange', external: true, icon: 'amazonmusic' },
+      { label: 'YouTube', href: 'https://www.youtube.com/channel/UCYBV5McH1UKrvOOC4PciOwA', external: true, icon: 'youtube' },
+      { label: 'iHeartRadio', href: 'https://www.iheart.com/artist/modernorange-39132965/', external: true, icon: 'iheartradio' },
     ]);
     expect(projectPreviewLinks(project)).toEqual([]);
     const prepared = uniquePreviewLinks(portfolioPreviewLinks());
     for (const link of project.links) {
       expect(prepared.some(({ href }) => href === link.href)).toBe(false);
+      expect(musicServiceIcons[link.icon!]).toMatch(/^M/);
       const url = new URL(link.href);
       const click = { defaultPrevented: false, button: 0, metaKey: false, ctrlKey: false,
         shiftKey: false, altKey: false, targetBlank: true, download: false, origin: url.origin,
