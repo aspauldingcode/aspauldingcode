@@ -38,7 +38,8 @@ const initialSlug = workSlugFromPathname(window.location.pathname);
 const initialTitle = document.title;
 const narrow = window.matchMedia('(max-width: 63.999rem)');
 let homeReturnScroll = 0;
-let homeRailScroll = 0;
+let railScroll = 0;
+let railActive = false;
 let railRestoreFrame = 0;
 
 function currentWideRail(shell: HTMLElement): boolean {
@@ -50,17 +51,27 @@ function syncRail(shell: HTMLElement, wasWide: boolean) {
   if (!(main instanceof HTMLElement)) return;
   const open = shell.hasAttribute('data-open');
   const wide = currentWideRail(shell);
-  if (shell.hasAttribute('data-home-shell') && wide !== wasWide) {
+  if (!wide || wide !== wasWide) {
+    // CSS can reset scrollTop before the media-query change callback arrives.
+    // Don't let a queued layout scroll event overwrite the saved wide offset.
     cancelAnimationFrame(railRestoreFrame);
     railRestoreFrame = 0;
+    railActive = false;
     if (wide) {
-      const saved = homeRailScroll;
-      main.scrollTop = saved;
+      const saved = railScroll;
+      const restore = () => main.scrollTo({ top: saved, behavior: 'instant' });
+      restore();
       railRestoreFrame = requestAnimationFrame(() => {
-        railRestoreFrame = 0;
-        if (currentWideRail(shell)) main.scrollTop = saved;
+        if (!currentWideRail(shell)) { railRestoreFrame = 0; return; }
+        restore();
+        railRestoreFrame = requestAnimationFrame(() => {
+          railRestoreFrame = 0;
+          railActive = currentWideRail(shell);
+        });
       });
     }
+  } else if (!railRestoreFrame) {
+    railActive = true;
   }
   const hide = open && !wide;
   main.toggleAttribute('inert', hide);
@@ -172,10 +183,10 @@ function syncChrome(slug: string | null, open: boolean, animateReturn = true) {
   const wasOpen = shell.hasAttribute('data-open');
   const wasWide = currentWideRail(shell);
   const main = shell.querySelector('.split-main');
-  if (homeShell && wasWide && main instanceof HTMLElement) homeRailScroll = main.scrollTop;
+  if (wasWide && railActive && main instanceof HTMLElement) railScroll = main.scrollTop;
   if (homeShell && open && !wasOpen) {
     homeReturnScroll = window.scrollY;
-    homeRailScroll = homeReturnScroll;
+    railScroll = homeReturnScroll;
   }
   const resume = homeShell && wasOpen && !open && animateReturn ? capturePreviewReturn() : undefined;
   if (homeShell && open !== wasOpen) cancelPreviewDock();
@@ -606,12 +617,15 @@ export function bootWorkRoute() {
     ensureShell();
   }
   const initial = workSlugFromPathname(window.location.pathname);
+  const initialRail = document.querySelector<HTMLElement>('.split-main');
+  // The static direct rail is usable before the lazy router starts.
+  if (initial && initialRail && !narrow.matches) railScroll = initialRail.scrollTop;
   if (initial) syncChrome(initial, true);
-  document.querySelector<HTMLElement>('.split-main')?.addEventListener('scroll', (event) => {
+  initialRail?.addEventListener('scroll', (event) => {
     const main = event.currentTarget;
     const shell = document.querySelector<HTMLElement>('.split-shell');
-    if (main instanceof HTMLElement && shell && startedOnHome && !railRestoreFrame && currentWideRail(shell)) {
-      homeRailScroll = main.scrollTop;
+    if (main instanceof HTMLElement && shell && railActive && currentWideRail(shell)) {
+      railScroll = main.scrollTop;
     }
   }, { passive: true });
   let previousWide = !narrow.matches;

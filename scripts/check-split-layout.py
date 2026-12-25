@@ -142,7 +142,10 @@ def main():
                 assert page.locator(".split-shell[data-home-shell]").count() == 1
                 assert abs(home["right"] - direct["right"]) <= 2, (direct, home)
                 if width >= 1024:
-                    page.locator(".split-main").evaluate("(el) => el.scrollTop = 500")
+                    page.locator(".split-main").evaluate("""el => new Promise(resolve => {
+                        el.addEventListener('scroll', () => requestAnimationFrame(resolve), {once:true});
+                        el.scrollTo({top:500,behavior:'instant'});
+                    })""")
                     page.wait_for_function("document.querySelector('.split-main').scrollTop >= 450")
                     page.locator(".split-detail").evaluate("(el) => el.scrollTop = 100")
                     page.wait_for_function("document.querySelector('.split-detail').scrollTop > 0")
@@ -150,7 +153,12 @@ def main():
                     page.set_viewport_size({"width": 900, "height": 900})
                     check(page, 900, "shrink")
                     page.set_viewport_size({"width": width, "height": 900})
-                    page.wait_for_function("(saved) => Math.abs(document.querySelector('.split-main').scrollTop - saved) <= 2", arg=saved)
+                    try:
+                        page.wait_for_function("(saved) => Math.abs(document.querySelector('.split-main').scrollTop - saved) <= 2", arg=saved)
+                    except Exception:
+                        print("resize scroll failure", saved, page.evaluate(GEOMETRY), flush=True)
+                        page.screenshot(path=args.output / "resize-scroll-failure.png")
+                        raise
                     wide = check(page, width, "expand")
                     page.locator('.split-main a[href="/work/wawona"]').first.click()
                     wait_route(page, "/work/wawona")
@@ -181,6 +189,23 @@ def main():
             ctx.route("**/*", route)
             page = ctx.new_page()
             page.goto(origin + "/work/whisperer")
+            page.locator("[data-work-cache]").wait_for(state="attached")
+            check(page, 1440, "direct-before-resize")
+            page.locator(".split-main").evaluate("""el => new Promise(resolve => {
+                el.addEventListener('scroll', () => requestAnimationFrame(resolve), {once:true});
+                el.scrollTo({top:500,behavior:'instant'});
+            })""")
+            saved = page.locator(".split-main").evaluate("el => el.scrollTop")
+            page.set_viewport_size({"width": 900, "height": 900})
+            check(page, 900, "direct-shrink")
+            page.set_viewport_size({"width": 1440, "height": 900})
+            try:
+                page.wait_for_function("(saved) => Math.abs(document.querySelector('.split-main').scrollTop - saved) <= 2", arg=saved)
+            except Exception:
+                print("direct resize scroll failure", saved, page.evaluate(GEOMETRY), flush=True)
+                page.screenshot(path=args.output / "direct-resize-scroll-failure.png")
+                raise
+            check(page, 1440, "direct-expand")
             page.locator('.split-main a[href="/work/wawona"]').first.click()
             wait_route(page, "/work/wawona")
             check(page, 1440, "direct-other-project", "wawona")
