@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { musicServiceIcons } from '@/lib/musicServiceIcons';
+import { musicServiceArtwork, musicServiceIcons } from '@/lib/musicServiceIcons';
 import { getProject } from '@/content/projects';
 import { authoredPreviewCard } from '@/lib/authoredPreviewCard';
 import { portfolioPreviewLinks, projectPreviewLinks, uniquePreviewLinks } from '@/lib/preparedPreviews';
@@ -34,7 +34,11 @@ describe('prepared portfolio previews', () => {
     const prepared = uniquePreviewLinks(portfolioPreviewLinks());
     for (const link of project.links) {
       expect(prepared.some(({ href }) => href === link.href)).toBe(false);
-      expect(musicServiceIcons[link.icon!]).toMatch(/^M/);
+      if (link.icon === 'amazonmusic' || link.icon === 'iheartradio') {
+        expect(musicServiceArtwork[link.icon]).toMatch(/\.(svg|jpg)(\?.*)?$/);
+      } else {
+        expect(musicServiceIcons[link.icon!]).toMatch(/^M/);
+      }
       const url = new URL(link.href);
       const click = { defaultPrevented: false, button: 0, metaKey: false, ctrlKey: false,
         shiftKey: false, altKey: false, targetBlank: true, download: false, origin: url.origin,
