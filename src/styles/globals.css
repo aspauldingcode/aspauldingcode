@@ -503,7 +503,10 @@ a.hire-me:hover, a.hire-me:focus-visible { filter: brightness(1.12); }
   --nav-title-size: 1.05rem;
   --site-header-gap: 0.8rem;
   --nav-title-scale: 2;
+  --nav-title-raster-size: var(--nav-title-size);
+  --nav-title-min-scale: 1;
   --nav-expand: 0;
+  --nav-title-pose: calc(var(--nav-title-min-scale) + (1 - var(--nav-title-min-scale)) * var(--nav-expand));
   position: fixed;
   inset: 0 0 auto;
   height: var(--site-header-height);
@@ -518,6 +521,8 @@ a.hire-me:hover, a.hire-me:focus-visible { filter: brightness(1.12); }
 /* On older engines without scripting, the same links stay in the hero. */
 .site-header[data-home-nav] {
   --nav-expand: calc(1 - var(--nav-scroll, 0));
+  --nav-title-raster-size: var(--hero-title-size);
+  --nav-title-min-scale: calc(1 / var(--nav-title-scale));
   position: absolute;
   height: 0;
 }
@@ -553,12 +558,14 @@ body.work-open > .site-header {
 .site-header-pair { position: relative; }
 .site-header-title {
   margin: 0;
-  font-size: var(--nav-title-size);
+  /* Shape/rasterize the home glyphs at their largest displayed size. Never
+     magnify a compact composited text layer when returning to the hero. */
+  font-size: var(--nav-title-raster-size);
   font-weight: 600;
   line-height: 1.1;
   letter-spacing: -0.03em;
   transform-origin: left center;
-  transform: scale(calc(1 + (var(--nav-title-scale) - 1) * var(--nav-expand)));
+  transform: scale(var(--nav-title-pose));
 }
 
 .site-header-title > a {
@@ -577,7 +584,7 @@ body.work-open > .site-header {
   left: 100%;
   width: 100%;
   display: flex;
-  transform: translate3d(calc(var(--site-header-gap) + (var(--nav-title-scale) - 1) * var(--nav-expand) * 100%), -50%, 0);
+  transform: translate3d(calc(var(--site-header-gap) + (var(--nav-title-pose) - 1) * 100%), -50%, 0);
 }
 
 .site-header-action .hire-me {
@@ -604,6 +611,15 @@ body.work-open > .site-header {
   }
 }
 
+/* At hero rest, release the scaling layer entirely so a compositor cannot
+   retain an undersampled texture from an earlier compact pose. The row and
+   Hire me keep their independent transform timelines while scrolling. */
+body:not(.work-open) > .site-header[data-home-nav][data-title-expanded]:not([data-nav-return]) .site-header-title {
+  animation: none;
+  transform: none;
+}
+.site-header:not([data-home-nav]) .site-header-title { transform: none; }
+
 /* A route return holds the current pose until scroll restoration is sampled. */
 body > [data-nav-return] :is(.site-header-row, .site-header-title, .site-header-action, .site-header-bg) {
   animation: none !important;
@@ -614,12 +630,12 @@ body > [data-nav-return] :is(.site-header-row, .site-header-title, .site-header-
   to { transform: translate3d(0, 0, 0); }
 }
 @keyframes nav-size {
-  from { transform: scale(var(--nav-title-scale)); }
-  to { transform: scale(1); }
+  from { transform: scale(1); }
+  to { transform: scale(var(--nav-title-min-scale)); }
 }
 @keyframes nav-action {
-  from { transform: translate3d(calc(var(--site-header-gap) + (var(--nav-title-scale) - 1) * 100%), -50%, 0); }
-  to { transform: translate3d(var(--site-header-gap), -50%, 0); }
+  from { transform: translate3d(var(--site-header-gap), -50%, 0); }
+  to { transform: translate3d(calc(var(--site-header-gap) + (var(--nav-title-min-scale) - 1) * 100%), -50%, 0); }
 }
 @keyframes nav-background {
   0%, 75% { opacity: 0; }
@@ -1466,6 +1482,7 @@ body > [data-nav-return] :is(.site-header-row, .site-header-title, .site-header-
     padding: 0;
   }
 
+  .site-header[data-home-nav] .site-header-title { font-size: var(--nav-title-size); }
   .site-header-row { height: auto; }
 
   .site-header-bg,

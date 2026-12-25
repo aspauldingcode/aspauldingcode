@@ -50,8 +50,8 @@ export function capturePreviewReturn(): DockStart | undefined {
 
 const dockPoses = [
   ['.site-header-row', 'transform', 'translate3d(0px, 0px, 0px)'],
-  ['.site-header-title', 'transform', 'scale(1)'],
-  ['.site-header-action', 'transform', 'translate3d(var(--site-header-gap), -50%, 0)'],
+  ['.site-header-title', 'transform', 'scale(var(--nav-title-min-scale))'],
+  ['.site-header-action', 'transform', 'translate3d(calc(var(--site-header-gap) + (var(--nav-title-min-scale) - 1) * 100%), -50%, 0)'],
   ['.site-header-bg', 'opacity', '1'],
 ] as const;
 
@@ -133,17 +133,35 @@ export function initHireMe() {
   let distance = 1;
   let last = -1;
   let raf = 0;
+  let expanded = false;
+
+  function markTitleRest(t: number) {
+    const atHero = t === 0;
+    if (atHero !== expanded) {
+      expanded = atHero;
+      header.toggleAttribute('data-title-expanded', atHero);
+    }
+  }
 
   function update() {
     raf = 0;
-    if (native && !motion.matches) return;
     const t = navProgress(window.scrollY, distance, motion.matches);
+    // Native engines still animate on the compositor. Only endpoint crossings
+    // update this attribute, never write animation progress or measure layout.
+    markTitleRest(t);
+    if (native && !motion.matches) return;
     if (t === last) return;
     last = t;
     header.style.setProperty('--nav-scroll', String(t));
   }
 
   function schedule() {
+    if (native && !motion.matches) {
+      // No per-frame JavaScript progress or requestAnimationFrame on native
+      // timelines. Only switch the resting text layer at the top boundary.
+      markTitleRest(window.scrollY <= 0 ? 0 : 1);
+      return;
+    }
     if (!raf) raf = requestAnimationFrame(update);
   }
 
@@ -151,8 +169,10 @@ export function initHireMe() {
     const r = hero.getBoundingClientRect();
     distance = r.top + window.scrollY + (r.height - headerRow.offsetHeight) / 2;
     if (!CSS.supports('transform: scale(calc(10px / 5px))')) {
-      const compact = header.querySelector('.site-header-title');
-      const base = compact && parseFloat(getComputedStyle(compact).fontSize);
+      // The title itself is now laid out at hero size; resolve the compact
+      // rem token rather than measuring the largest raster as its own base.
+      const compactRem = parseFloat(getComputedStyle(header).getPropertyValue('--nav-title-size'));
+      const base = compactRem * parseFloat(getComputedStyle(document.documentElement).fontSize);
       if (base) header.style.setProperty('--nav-title-scale', String(parseFloat(getComputedStyle(hero).fontSize) / base));
     }
     cancelAnimationFrame(raf);
@@ -161,8 +181,7 @@ export function initHireMe() {
 
   function bindMode() {
     if (motion.matches) cancelPreviewDock();
-    if (!native || motion.matches) window.addEventListener('scroll', schedule, { passive: true });
-    else window.removeEventListener('scroll', schedule);
+    window.addEventListener('scroll', schedule, { passive: true });
     resize();
   }
 
@@ -219,6 +238,7 @@ export function initHireMe() {
       held.afterFrame(() => {
         const landingScroll = window.scrollY;
         last = navProgress(landingScroll, distance, false);
+        markTitleRest(last);
         header.style.setProperty('--nav-scroll', String(last));
         alignOrigin();
 
