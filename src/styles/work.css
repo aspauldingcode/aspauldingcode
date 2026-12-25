@@ -1110,8 +1110,8 @@ a.profile-card-head:focus-visible {
   outline-offset: -2px;
 }
 
-.carousel-peek { display: none; }
-[data-work-pane] .carousel-peek { display: block; }
+.carousel-img.carousel-peek { display: none; }
+[data-work-pane] .carousel-img.carousel-peek { display: block; }
 
 [data-work-pane] .carousel-slide:has(.carousel-img[data-cover-ready]) .carousel-peek,
 .carousel-img[data-parked-src],

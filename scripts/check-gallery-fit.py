@@ -205,13 +205,16 @@ def inspect(browser, engine, root, projects, origin, candidate, shots, profiles)
                 if entry=='home-overlay':assert page.evaluate('s=>history.state?.workRoute===s',slug),(name,slug)
                 for idx,source in enumerate(images):
                     if idx:
-                        page.get_by_role('button',name='Next image',exact=True).filter(visible=True).click()
+                        track.locator('xpath=../../..').get_by_role('button',name='Next image',exact=True).click()
                     settle(page,track,idx,len(images))
                     g=measure(page,idx,len(images)); m=crop_metrics(g)
                     assert g['natural']==g['declared']==[source['width'],source['height']], (slug,idx,g)
                     assert g['src']==source['src'],(slug,idx,g['src'],source['src'])
                     assert g['loading']==('eager' if idx==0 else 'lazy'),g
                     assert g['fit']=='contain' and g['position']=='50% 50%',g
+                    if candidate and idx==0 and entry=='direct':
+                        peek=track.locator('.carousel-peek')
+                        if peek.count():assert peek.evaluate('e=>getComputedStyle(e).display')=='none',(slug,g)
                     stage=[g['frame']['w'],g['frame']['h'],g['controlsY']]
                     if stable is None:stable=stage
                     assert all(a is None and b is None or a is not None and b is not None and abs(a-b)<1.1 for a,b in zip(stable,stage)),(slug,idx,stable,stage)
