@@ -1327,3 +1327,121 @@ a.profile-card-head:focus-visible {
   font-size: 0.85rem;
 }
 
+
+/* Music-service anchors share the exact transport control geometry. */
+.links.music-service-links {
+  gap: 0.5rem;
+  container: service-links / inline-size;
+}
+
+.music-service-links > li { display: flex; }
+
+.ctrl.music-service-link {
+  text-decoration: none;
+}
+
+.music-service-link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Monochrome brand artwork stays independent of the theme accent color. */
+.music-service-mark {
+  display: block;
+  width: 1.125rem;
+  height: 1.125rem;
+  fill: #000;
+  flex: 0 0 auto;
+}
+
+@media (prefers-color-scheme: dark) {
+  .music-service-mark { fill: #fff; }
+  /* Apple approves its black icon on light backgrounds. Preserve it here. */
+  .music-service-mark.applemusic { fill: #000; background: #fff; border-radius: 0.2rem; }
+}
+
+/* Preserve the mark's own aspect ratio; the YouTube mark has a wider outline. */
+.music-service-mark.youtube {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.music-service-mark.music-service-artwork {
+  width: 1.875rem;
+  height: 1.875rem;
+  object-fit: contain;
+}
+
+.music-service-label {
+  position: absolute;
+  bottom: calc(100% + 0.35rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 12rem;
+  padding: 0.3rem 0.55rem;
+  background: var(--bg);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 0.82rem;
+  font-weight: 400;
+  line-height: 1.3;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.music-service-links > li:first-child .music-service-label {
+  left: 0;
+  transform: none;
+}
+
+/* Keep boundary labels inside the actual flex row as it wraps. A
+   2.25rem control plus a 0.5rem gap yields these row capacities. */
+@container service-links (min-width: 21.5rem) {
+  .music-service-links > li:last-child .music-service-label {
+    left: auto; right: 0; transform: none;
+  }
+}
+
+@container service-links (18.75rem <= width < 21.5rem) {
+  .music-service-links > li:nth-child(7) .music-service-label {
+    left: auto; right: 0; transform: none;
+  }
+  .music-service-links > li:nth-child(8) .music-service-label {
+    left: 0; transform: none;
+  }
+}
+
+@container service-links (16rem <= width < 18.75rem) {
+  .music-service-links > li:nth-child(6) .music-service-label {
+    left: auto; right: 0; transform: none;
+  }
+  .music-service-links > li:nth-child(7) .music-service-label {
+    left: 0; transform: none;
+  }
+}
+
+@container service-links (13.25rem <= width < 16rem) {
+  .music-service-links > li:nth-child(5) .music-service-label {
+    left: auto; right: 0; transform: none;
+  }
+  .music-service-links > li:nth-child(6) .music-service-label {
+    left: 0; transform: none;
+  }
+}
+
+@container service-links (width < 13.25rem) {
+  .music-service-links .music-service-label {
+    left: 0; transform: none;
+  }
+}
+
+@media (hover: hover) {
+  .music-service-link:hover { z-index: 3; }
+  .music-service-link:hover .music-service-label { visibility: visible; }
+}
+
+.music-service-link:focus-visible { z-index: 3; }
+.music-service-link:focus-visible .music-service-label { visibility: visible; }

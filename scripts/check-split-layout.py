@@ -59,6 +59,15 @@ def main():
             return req.abort()
         return req.continue_()
 
+    def wait_route(page, pathname):
+        try:
+            page.wait_for_function("(path) => location.pathname === path", arg=pathname)
+        except Exception:
+            print("route failure", page.url, page.locator(".split-shell").get_attribute("data-active"),
+                  page.evaluate("scrollY"), flush=True)
+            page.screenshot(path=args.output / "route-failure.png")
+            raise
+
     def check(page, width, phase, slug="whisperer", js=True):
         # Require expected visible geometry, not simply data-active.
         page.wait_for_function(
@@ -105,8 +114,11 @@ def main():
                     page.screenshot(path=args.output / f"first-paint-{width}.png")
         for width, dpr in [(390, 3), (1023, 1), (1024, 2), (1025, 3), (1440, 1)]:
             with browser.new_context(viewport={"width": width, "height": 900},
-                                     device_scale_factor=dpr, reduced_motion="reduce") as ctx:
+                                     device_scale_factor=dpr, reduced_motion="reduce",
+                                     has_touch=width == 390,
+                                     is_mobile=width == 390 and args.engine != "firefox") as ctx:
                 ctx.route("**/*", route)
+                print(f"interactive {width}px DPR{dpr}", flush=True)
                 page = ctx.new_page()
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(origin + "/work/whisperer")
@@ -118,10 +130,14 @@ def main():
                     check(page, width, "reload")
                 page.goto(origin + "/")
                 link = page.locator('a[href="/work/whisperer"]').first
-                link.scroll_into_view_if_needed()
+                # Wait for the lazy router itself, not speculative hover prefetch;
+                # some touch/desktop engines decline prefetch. The real click must
+                # succeed even without a prepared pane.
+                page.locator(".split-shell[data-home-shell]").wait_for(state="attached")
+                link.evaluate("(el) => el.scrollIntoView({block:'center',behavior:'instant'})")
                 original = page.evaluate("scrollY")
-                link.click()
-                page.wait_for_url(origin + "/work/whisperer")
+                (link.tap if width == 390 and args.engine != "firefox" else link.click)()
+                wait_route(page, "/work/whisperer")
                 home = check(page, width, "home")
                 assert page.locator(".split-shell[data-home-shell]").count() == 1
                 assert abs(home["right"] - direct["right"]) <= 2, (direct, home)
@@ -137,27 +153,27 @@ def main():
                     page.wait_for_function("(saved) => Math.abs(document.querySelector('.split-main').scrollTop - saved) <= 2", arg=saved)
                     wide = check(page, width, "expand")
                     page.locator('.split-main a[href="/work/wawona"]').first.click()
-                    page.wait_for_url(origin + "/work/wawona")
+                    wait_route(page, "/work/wawona")
                     check(page, width, "different-project", "wawona")
-                    page.go_back()
-                    page.wait_for_url(origin + "/work/whisperer")
+                    page.go_back(wait_until="domcontentloaded")
+                    wait_route(page, "/work/whisperer")
                     check(page, width, "back-project")
-                    page.go_forward()
-                    page.wait_for_url(origin + "/work/wawona")
+                    page.go_forward(wait_until="domcontentloaded")
+                    wait_route(page, "/work/wawona")
                     check(page, width, "forward-project", "wawona")
-                    page.go_back()
-                    page.wait_for_url(origin + "/work/whisperer")
+                    page.go_back(wait_until="domcontentloaded")
+                    wait_route(page, "/work/whisperer")
                     check(page, width, "back-project-again")
                 if width in (390, 1440):
                     page.screenshot(path=args.output / f"home-route-{width}.png")
-                page.go_back()
-                page.wait_for_url(origin + "/")
+                page.go_back(wait_until="domcontentloaded")
+                wait_route(page, "/")
                 page.wait_for_function("!document.body.classList.contains('work-open')")
                 page.wait_for_function("(saved) => Math.abs(scrollY - saved) <= 2", arg=original)
                 page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
                 assert abs(page.evaluate("scrollY") - original) <= 2, (page.evaluate("scrollY"), original)
-                page.go_forward()
-                page.wait_for_url(origin + "/work/whisperer")
+                page.go_forward(wait_until="domcontentloaded")
+                wait_route(page, "/work/whisperer")
                 check(page, width, "forward-from-home")
         # A direct work document retains its original hydrated detail, not duplicate copies.
         with browser.new_context(viewport={"width": 1440, "height": 900},
@@ -166,10 +182,10 @@ def main():
             page = ctx.new_page()
             page.goto(origin + "/work/whisperer")
             page.locator('.split-main a[href="/work/wawona"]').first.click()
-            page.wait_for_url(origin + "/work/wawona")
+            wait_route(page, "/work/wawona")
             check(page, 1440, "direct-other-project", "wawona")
-            page.go_back()
-            page.wait_for_url(origin + "/work/whisperer")
+            page.go_back(wait_until="domcontentloaded")
+            wait_route(page, "/work/whisperer")
             check(page, 1440, "direct-back")
             assert page.locator("[data-direct-slot]:not([hidden])").count() == 1
         browser.close()

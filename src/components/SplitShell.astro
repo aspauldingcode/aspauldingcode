@@ -1,18 +1,21 @@
 ---
 import HomePage from '@/components/HomePage.astro';
+import PreparedPreviews from '@/components/PreparedPreviews.astro';
+import { portfolioPreviewLinks } from '@/lib/preparedPreviews';
 
 const { pathname } = Astro.props;
 const active = pathname === '/view' ? 'view' : pathname.slice('/work/'.length).split('/')[0];
 ---
 
 <div class="split-shell" data-direct-shell data-open data-active={active}>
-  <div class="split-main" inert={active === "view" || undefined} aria-hidden={active === "view" ? "true" : undefined}>
-    {active !== 'view' && <HomePage showHomeChrome={false} activeProject={active} />}
-  </div>
-  <div class="split-detail">
+  <aside class="split-main" aria-label="Portfolio" inert={active === "view" || undefined} aria-hidden={active === "view" ? "true" : undefined}>
+    {active !== 'view' && <HomePage showHomeChrome={false} activeProject={active} includePreparedPreviews={false} />}
+  </aside>
+  <main class="split-detail">
     <div class="split-detail-slot" data-direct-slot><slot /></div>
-  </div>
+  </main>
 </div>
+{active !== 'view' && <PreparedPreviews links={portfolioPreviewLinks()} />}
 
 <script>
   import '@/scripts/home';

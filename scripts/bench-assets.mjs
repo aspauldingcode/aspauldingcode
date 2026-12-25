@@ -105,6 +105,14 @@ async function measureRoute(path) {
     if (file) styleBytes += file.bytes;
   }
 
+  // Prepared preview templates are inert; their headings are not the document heading.
+  const rendered = html.replace(/<template\b[\s\S]*?<\/template>/gi, '');
+  const primary = path.startsWith('/work/')
+    ? rendered.match(/<main class="split-detail"[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? ''
+    : rendered;
+  const h1s = [...primary.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/gi)]
+    .map(m => m[1].replace(/<[^>]+>/g, '').trim());
+
   return {
     path,
     status: res.status,
@@ -114,7 +122,12 @@ async function measureRoute(path) {
     containsEducation: /id="education"|aria-labelledby="education"/i.test(html),
     containsContactForm: /id="contact-name"|class="contact"/i.test(html),
     title: (html.match(/<title>([^<]*)<\/title>/i) || [])[1] || '',
-    h1: (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i) || [])[1]?.replace(/<[^>]+>/g, '').trim() || '',
+    h1: h1s[0] || '',
+    primaryHeadingCount: h1s.length,
+    primaryContainsEducation: /id="education"|aria-labelledby="education"/i.test(primary),
+    primaryContainsContactForm: /id="contact-name"|class="contact"/i.test(primary),
+    primaryWorkArticle: /<article class="project-detail"/i.test(primary),
+    railSeparate: /<aside class="split-main"[^>]*>\s*<div class="wrap"[^>]*data-nosnippet/i.test(rendered),
     canonical: (html.match(/rel="canonical"[^>]*href="([^"]+)"/i) || [])[1] || '',
     html,
   };
@@ -158,7 +171,10 @@ function seoScore(pages, extras) {
     {
       id: 'unique-work-html',
       pts: 16,
-      ok: !wawona.containsEducation && !wawona.containsContactForm,
+      ok: Object.entries(pages).filter(([path]) => path.startsWith('/work/')).every(([, page]) =>
+        page.primaryWorkArticle && page.primaryHeadingCount === 1 && page.railSeparate &&
+        !page.primaryContainsEducation && !page.primaryContainsContactForm &&
+        page.title.includes(page.h1)),
     },
     { id: 'jsonld-no-email', pts: 8, ok: !jsonLdHasEmail(home.html) },
     {
@@ -234,9 +250,8 @@ const latest = {
 writeFileSync(join(root, 'bench', 'latest.json'), `${JSON.stringify(latest, null, 2)}\n`);
 
 const home = results['/'];
-const work = results['/work/wawona'];
-if (work.containsEducation || work.containsContactForm) {
-  console.error('FAIL: /work/wawona HTML still contains homepage Education/Contact');
+if (!seo.checks.find(check => check.id === 'unique-work-html')?.ok) {
+  console.error('FAIL: project primary content is not unique and separated from the shared portfolio rail');
   process.exitCode = 1;
 }
 if (home.scriptBytes > HOME_FIRST_LOAD_JS_MAX) {

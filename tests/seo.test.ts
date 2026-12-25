@@ -53,7 +53,7 @@ describe('SEO', () => {
     const shell = readFileSync(path.join(root, 'src/components/SplitShell.astro'), 'utf8');
     expect(shell).toContain('data-direct-shell');
     expect(shell).not.toContain('/home-fragment');
-    expect(shell).toContain('<HomePage showHomeChrome={false} activeProject={active} />');
+    expect(shell).toContain('<HomePage showHomeChrome={false} activeProject={active} includePreparedPreviews={false} />');
     expect(shell).toContain("import '@/scripts/home'");
     expect(shell).not.toContain('work-html');
     expect(shell).not.toContain('dangerouslySetInnerHTML');
