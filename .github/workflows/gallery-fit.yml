@@ -1,0 +1,60 @@
+name: Portfolio gallery fit
+on:
+  pull_request:
+    paths:
+      - 'src/components/ImageCarousel.tsx'
+      - 'src/styles/work.css'
+      - 'content/work/**'
+      - 'public/**_slider/**'
+      - 'public/work-thumb/**'
+      - 'scripts/check-gallery-fit.py'
+      - '.github/workflows/gallery-fit.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    name: Gallery fit (${{ matrix.engine }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build matched baseline and candidate
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          ASTRO_TELEMETRY_DISABLED: 1
+        run: |
+          GIT_LFS_SKIP_SMUDGE=1 git worktree add --detach "$RUNNER_TEMP/gallery-base" "$BASE_SHA"
+          (cd "$RUNNER_TEMP/gallery-base" && npm ci && npm run build)
+          npm ci
+          npm run build
+      - name: Install pinned browser and pixel comparison
+        run: |
+          python -m pip install playwright==1.62.0 Pillow==13.0.0
+          python -m playwright install --with-deps "${{ matrix.engine }}"
+      - name: Exercise all actual project slides and image edges
+        run: |
+          python -u scripts/check-gallery-fit.py "${{ matrix.engine }}" \
+            --baseline-dir "$RUNNER_TEMP/gallery-base/.vercel/output/static" \
+            --candidate-dir "$PWD/.vercel/output/static" \
+            --source-root "$PWD" --report "$RUNNER_TEMP/gallery-fit-proof/results.json" \
+            --screenshots "$RUNNER_TEMP/gallery-fit-proof/captures"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gallery-fit-${{ matrix.engine }}
+          path: ${{ runner.temp }}/gallery-fit-proof/
+          retention-days: 14
+          if-no-files-found: ignore

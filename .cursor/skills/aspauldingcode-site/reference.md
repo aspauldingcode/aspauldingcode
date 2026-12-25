@@ -55,3 +55,11 @@ Prerendered CDN: `/`, `/work/*`, `/home-fragment`, legal, sitemap, robots, manif
 Contribution graph export: call clipboard write in the original click handler
 with a promise-backed PNG ClipboardItem (WebKit activation). Rasterize the full
 SVG viewBox with resolved theme colors, not the current scroll viewport.
+
+## Gallery fit geometry
+
+The source image is not the crop: native `object-fit: contain` preserves the ratio inside the image element, not the bounds of an overgrown parent grid. In live Chromium on the old site, a 410×502 Whisperer image reached 598×732 inside a 598×448 slide; the ModernOrange 1200×1600 portrait reached 598×797 inside the same slide. Both lost the bottom of the source. The five first-image thumbnails are width-only derivatives, not crops. Audit all images in `content/work/*.md`; the current five galleries reference 46 AVIFs, spanning 0.5625–1.778 aspect ratios.
+
+Use one viewport-bounded stage per album and one definite, slide-sized image box for both thumbnail and decoded image. Uniform portrait and square albums retain their natural ratio; mixed albums keep the neutral 4:3 stage. Center native contain, preserve existing corner and background styling, keep scroll-snap and accessible Prev/Next controls. Nothing loads eagerly just to correct sizing. At each browser profile the stage and controls remain fixed across slides; rotation recalculates the stage but preserves the selected image. The existing rounded frame masks only its tiny decorative corner pixels, not the image content rectangle.
+
+References: [MDN object-fit](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/object-fit), [MDN aspect ratios](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Box_sizing/Aspect_ratios), [W3C ARIA carousel](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/), [web.dev CLS](https://web.dev/articles/optimize-cls). `scripts/check-gallery-fit.py` checks actual Astro baseline and candidate builds, source hashes/dimensions, native route and overlay, visible geometry, pixel edges, keyboard, wheel, emulated Chromium touch, rotation, preview handoff and transfer bounds. Physical touch hardware remains a separate check.
