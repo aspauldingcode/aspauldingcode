@@ -100,8 +100,9 @@ GEOMETRY = '''(track) => {
 }'''
 
 
-def active_track(page):
-    track=page.locator('.carousel-track:visible')
+def active_track(page,slug=None):
+    selector=f'[data-work-pane="{slug}"][data-show] .carousel-track:visible' if slug else '.carousel-track:visible'
+    track=page.locator(selector)
     track.first.wait_for(state='visible')
     assert track.count()==1, 'Expected one visible carousel'
     return track
@@ -195,11 +196,13 @@ def inspect(browser, engine, root, projects, origin, candidate, shots, profiles)
                     assert not all_sources.intersection(requests), ('cold home eagerly loaded a gallery original', requests)
                     cold=page.evaluate("()=>performance.getEntriesByType('resource').filter(e=>e.name.startsWith(location.origin)).reduce((a,e)=>a+e.encodedBodySize,0)")
                     link=page.locator(f'a[href="/work/{slug}"]').first
-                    link.scroll_into_view_if_needed(); start=time.monotonic()
+                    link.scroll_into_view_if_needed(); link.hover()
+                    page.locator(f'[data-work-pane="{slug}"]').wait_for(state='attached',timeout=15000)
+                    start=time.monotonic()
                     link.click(); page.wait_for_function('s=>location.pathname===`/work/${s}`',arg=slug,timeout=15000)
                     timings.append({'entry':entry,'profile':name,'slug':slug,'click_to_url_ms':round((time.monotonic()-start)*1000,2),'home_resource_bytes_observed':cold})
-                track=active_track(page); stable=None
-                if entry=='home-overlay':assert track.evaluate('e=>e.closest("[data-work-pane][data-show]")?.dataset.workPane')==slug,(name,slug)
+                track=active_track(page,slug if entry=='home-overlay' else None); stable=None
+                if entry=='home-overlay':assert page.evaluate('s=>history.state?.workRoute===s',slug),(name,slug)
                 for idx,source in enumerate(images):
                     if idx:
                         page.get_by_role('button',name='Next image',exact=True).filter(visible=True).click()
@@ -275,8 +278,9 @@ def preview_handoff(browser, projects, origin, candidate):
         page.route(origin+images[0]['src'],lambda route:pending.append(route))
         page.goto(origin+'/',wait_until='domcontentloaded')
         page.locator('[data-home-shell][data-instant]').wait_for(state='attached',timeout=15000)
-        link=page.locator(f'a[href="/work/{slug}"]').first;link.scroll_into_view_if_needed();link.click()
-        page.wait_for_function('s=>location.pathname===`/work/${s}`',arg=slug,timeout=15000);track=active_track(page)
+        link=page.locator(f'a[href="/work/{slug}"]').first;link.scroll_into_view_if_needed();link.hover()
+        page.locator(f'[data-work-pane="{slug}"]').wait_for(state='attached',timeout=15000);link.click()
+        page.wait_for_function('s=>location.pathname===`/work/${s}`',arg=slug,timeout=15000);track=active_track(page,slug)
         # Read one actual visible frame atomically: prepared panes can be
         # retargeted during island hydration, so a separate locator may resolve
         # to a zero-size pre-painted node after a successful visibility poll.
