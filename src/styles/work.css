@@ -1327,6 +1327,12 @@ a.profile-card-head:focus-visible {
   height: 1.75rem;
 }
 
+.music-service-mark.music-service-artwork {
+  width: 1.875rem;
+  height: 1.875rem;
+  object-fit: contain;
+}
+
 .music-service-label {
   position: absolute;
   bottom: calc(100% + 0.35rem);

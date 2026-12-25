@@ -91,7 +91,13 @@ def check_music_links(browser_type, engine, origin):
                     assert link.get_attribute("target") == "_blank"
                     assert set(link.get_attribute("rel").split()) == {"noopener", "noreferrer"}
                     assert link.get_attribute("title") == label
-                    assert link.locator("svg path").count() == 1
+                    if label in ("Amazon Music", "iHeartRadio"):
+                        image = link.locator("img.music-service-artwork")
+                        assert image.count() == 1
+                        image.evaluate("img => img.decode()")
+                        assert image.evaluate("img => img.naturalWidth === img.naturalHeight")
+                    else:
+                        assert link.locator("svg path").count() == 1
                     assert link.locator(".music-service-mark").get_attribute("aria-hidden") == "true"
                     assert link.locator(".music-service-label").text_content() == label
                     link.scroll_into_view_if_needed()
