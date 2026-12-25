@@ -1061,7 +1061,7 @@ a.profile-card-head:focus-visible {
   --ah: 3;
   position: relative;
   box-sizing: border-box;
-  /* Cap by height and width while keeping stage landscape. */
+  /* Reserve one stable stage, bounded by both available width and height. */
   width: min(100%, calc(var(--carousel-h) * var(--aw) / var(--ah)));
   max-width: 100%;
   aspect-ratio: var(--aw) / var(--ah);
@@ -1101,35 +1101,36 @@ a.profile-card-head:focus-visible {
   scroll-snap-stop: always;
   min-width: 0;
   min-height: 0;
-  display: grid;
-  place-items: center;
+  /* Images must not contribute their intrinsic size to a grid track. */
   overflow: hidden;
 }
 
-.carousel-peek { display: none; }
-[data-work-pane] .carousel-peek {
-  display: block;
-  position: absolute;
-  inset: 0;
+.carousel-track:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
+
+.carousel-img.carousel-peek { display: none; }
+[data-work-pane] .carousel-img.carousel-peek { display: block; }
 
 [data-work-pane] .carousel-slide:has(.carousel-img[data-cover-ready]) .carousel-peek,
 .carousel-img[data-parked-src],
 [data-work-pane] .carousel-slide:first-child .carousel-img:not(.carousel-peek, [data-cover-ready]) {
   visibility: hidden;
 }
-[data-work-pane] .carousel-slide:first-child .carousel-img[data-cover-ready] {
-  position: relative;
-}
-
-/* Letterbox in the fixed stage. */
+/* Definite slide-sized box for the preview and decoded image. Native contain
+   keeps every source edge visible without stretching or changing slide height. */
 .carousel-img {
-  width: 100% !important;
-  height: 100% !important;
-  max-width: 100% !important;
-  max-height: 100% !important;
-  object-fit: contain !important;
-  object-position: center !important;
+  position: absolute;
+  inset: 0;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
   -webkit-user-drag: none;
   user-select: none;
   pointer-events: none;

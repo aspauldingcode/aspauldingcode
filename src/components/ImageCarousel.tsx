@@ -8,27 +8,33 @@ type ImgSize = { w: number; h: number };
 const FALLBACK: ImgSize = { w: 4, h: 3 };
 const EPS = 0.02;
 
-/** Fixed landscape stage for the whole gallery. Never portrait. */
+function scrollToSlide(track: HTMLDivElement, index: number) {
+  const slide = track.children.item(index);
+  if (!slide) return;
+  // A fractional-width stage can place a slide between CSS pixels. Use its
+  // real position relative to the scroll viewport, not integer layout offsets.
+  track.scrollLeft += slide.getBoundingClientRect().left - track.getBoundingClientRect().left;
+}
+
+/** Stable stage for the gallery. Uniform albums keep their natural orientation. */
 function stageAspect(sizes: ImgSize[]): ImgSize {
   const list = sizes.length > 0 ? sizes : [FALLBACK];
-  if (list.some((s) => s.h > s.w)) return FALLBACK;
-
   if (list.length === 1) {
     const s = list[0]!;
-    return s.h > s.w ? FALLBACK : { w: s.w, h: s.h };
+    return { w: s.w, h: s.h };
   }
 
   const ratios = list.map((s) => s.w / s.h);
   const lo = Math.min(...ratios);
   const hi = Math.max(...ratios);
-  if (hi - lo > EPS || lo < 1) return FALLBACK;
+  if (hi - lo > EPS) return FALLBACK;
 
   const s = list[0]!;
   return { w: s.w, h: s.h };
 }
 
 /**
- * Scroll-snap carousel. One fixed landscape stage; images contain inside.
+ * Scroll-snap carousel. One stable stage; each complete image fits inside.
  * Prev / index / next row; buttons and keys jump; finger swipe stays native.
  */
 export default function ImageCarousel({
@@ -71,7 +77,7 @@ export default function ImageCarousel({
 
       const prevSnap = track.style.scrollSnapType;
       track.style.scrollSnapType = 'none';
-      track.scrollLeft = i * w;
+      scrollToSlide(track, i);
       requestAnimationFrame(() => {
         track.style.scrollSnapType = prevSnap;
         lockRef.current = false;
@@ -113,7 +119,7 @@ export default function ImageCarousel({
       const w = track.clientWidth;
       if (w <= 0) return;
       lockRef.current = true;
-      track.scrollLeft = indexRef.current * w;
+      scrollToSlide(track, indexRef.current);
       requestAnimationFrame(() => {
         lockRef.current = false;
       });
@@ -122,6 +128,11 @@ export default function ImageCarousel({
     ro.observe(track);
 
     const onKey = (e: KeyboardEvent) => {
+      // Prepared but inactive panes stay mounted. Never control their carousels,
+      // or intercept arrow keys intended for an input or the music seek slider.
+      if (track.closest('[data-work-pane]:not([data-show])') ||
+          !track.getClientRects().length || getComputedStyle(track).visibility !== 'visible') return;
+      if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable], [role=slider]')) return;
       if (e.key === 'ArrowLeft') {
         e.preventDefault();
         jump(indexRef.current - 1);
