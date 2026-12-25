@@ -25,10 +25,13 @@ imageAlts:
 links:
   - label: Spotify
     href: https://open.spotify.com/artist/1E32wLOibjqY9busMJu8qD
+    external: true
   - label: Apple Music
     href: https://music.apple.com/us/artist/modernorange/1653675874
+    external: true
   - label: TIDAL
     href: https://tidal.com/artist/53689256
+    external: true
 tracks:
   - id: "414437123"
     title: BladeWalker

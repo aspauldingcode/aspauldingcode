@@ -107,6 +107,8 @@ In the mixer, one foreground value owns the current track: a playing voice or a 
 
 Work-route parks panes at `visibility: hidden`, so Astro `client:visible` never intersects. Prepare retargets `astro-island` to `[data-work-island]`. Hydrate only the shown pane after the visibility flip (`hydrate-islands.ts`) with `client: 'only'` (extracted HTML has scripts stripped; `hydrateRoot` misses and leaves dead carousel / player buttons). Do not only preload `renderer-url`. Do not await hydrate inside `prepareSlug`.
 
+ModernOrange's Spotify, Apple Music and TIDAL artist links are explicit `external: true` entries in the authored project Markdown. Render their real HTTPS URL as an ordinary anchor with `target="_blank"` and `rel="noopener noreferrer"`; do not rewrite them into /view or prepare an iframe/card. Native link activation, keyboard shortcuts, context-menu copying and installed-app handling are the browser/platform's job. The portfolio remains in the current route and scroll position when a separate tab opens. Keep ordinary portfolio previews and Back/Forward routing unchanged. Browser regression tests intercept these exact external URLs with synthetic documents: never fetch or play real music during link verification.
+
 ## Engines (Blink / Gecko / WebKit)
 
 - TIDAL: keep the previous preview playing until a crossfade is ready. Cover slots follow intentional track picks independently of the audio API. Keep both audio caches byte-bounded; do not fetch the full catalog speculatively.

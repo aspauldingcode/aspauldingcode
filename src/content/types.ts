@@ -1,4 +1,4 @@
-export type ProjectLink = { label: string; href: string };
+export type ProjectLink = { label: string; href: string; external?: boolean };
 
 export type MusicTrack = {
   id: string;

@@ -100,10 +100,11 @@ const catalog = project.tracks?.map((track) => ({ ...track, coverSlot: coverSlot
                 const count = starsForHref(link.href);
                 const label =
                   count != null ? `${link.label} (${formatStarCount(count)})` : link.label;
-                const href = link.href.startsWith('/') ? link.href : viewHref(link.href);
+                const external = link.external === true;
+                const href = external || link.href.startsWith('/') ? link.href : viewHref(link.href);
                 return (
                   <li>
-                    <a href={href}>{label}</a>
+                    <a href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>{label}</a>
                   </li>
                 );
               })}

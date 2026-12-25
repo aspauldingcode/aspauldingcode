@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { getProject } from '@/content/projects';
 import { authoredPreviewCard } from '@/lib/authoredPreviewCard';
-import { portfolioPreviewLinks, uniquePreviewLinks } from '@/lib/preparedPreviews';
+import { portfolioPreviewLinks, projectPreviewLinks, uniquePreviewLinks } from '@/lib/preparedPreviews';
 import { parseViewTarget, viewHref } from '@/lib/viewHref';
+import { shouldInterceptViewClick, shouldInterceptWorkClick } from '@/lib/workRoute';
 
 describe('prepared portfolio previews', () => {
   it('prepares both experience destinations exactly once and covers configured project links', () => {
@@ -11,10 +13,31 @@ describe('prepared portfolio previews', () => {
       expect.objectContaining({ href: 'https://www.ewu.edu/', section: 'Education' }),
       expect.objectContaining({ href: 'https://sunburstsensors.com/', section: 'Experience' }),
       expect.objectContaining({ href: 'https://github.com/Wawona/Ports', section: 'Selected work' }),
-      expect.objectContaining({ href: expect.stringContaining('open.spotify.com/artist/') }),
-      expect.objectContaining({ href: expect.stringContaining('music.apple.com/us/artist/') }),
     ]));
     expect(links.some(({ href }) => href.includes('wawona.io'))).toBe(false);
+  });
+
+  it('keeps ModernOrange music services as direct external links, not speculative previews', () => {
+    const project = getProject('modernorange-band')!;
+    expect(project.links).toEqual([
+      { label: 'Spotify', href: 'https://open.spotify.com/artist/1E32wLOibjqY9busMJu8qD', external: true },
+      { label: 'Apple Music', href: 'https://music.apple.com/us/artist/modernorange/1653675874', external: true },
+      { label: 'TIDAL', href: 'https://tidal.com/artist/53689256', external: true },
+    ]);
+    expect(projectPreviewLinks(project)).toEqual([]);
+    const prepared = uniquePreviewLinks(portfolioPreviewLinks());
+    for (const link of project.links) {
+      expect(prepared.some(({ href }) => href === link.href)).toBe(false);
+      const url = new URL(link.href);
+      const click = { defaultPrevented: false, button: 0, metaKey: false, ctrlKey: false,
+        shiftKey: false, altKey: false, targetBlank: true, download: false, origin: url.origin,
+        pageOrigin: 'https://www.aspauldingcode.com', pathname: url.pathname, href: link.href };
+      for (const modifiers of [{}, { metaKey: true }, { ctrlKey: true }, { shiftKey: true },
+        { altKey: true }, { button: 1 }]) {
+        expect(shouldInterceptWorkClick({ ...click, ...modifiers })).toBe(false);
+        expect(shouldInterceptViewClick({ ...click, ...modifiers })).toBe(false);
+      }
+    }
   });
 
   it('bundles local institution icons, without claiming other pages have the same metadata', () => {
