@@ -8,10 +8,8 @@ import BandPlayer from '@/components/BandPlayer';
 import DetailCrumb from '@/components/DetailCrumb';
 import ImageCarousel from '@/components/ImageCarousel';
 import SectionTitle from '@/components/SectionTitle';
-import PreparedPreviews from '@/components/PreparedPreviews.astro';
-import { projectPreviewLinks } from '@/lib/preparedPreviews';
 import ProjectFoot from '@/components/ProjectFoot';
-import SplitShell from '@/components/SplitShell';
+import SplitShell from '@/components/SplitShell.astro';
 import { getProject, getProjectSlugs } from '@/content/projects';
 import { resume } from '@/content/resume';
 import Base from '@/layouts/Base.astro';
@@ -71,7 +69,7 @@ const catalog = project.tracks?.map((track) => ({ ...track, coverSlot: coverSlot
     ]),
   ]}
 >
-  <SplitShell client:idle pathname={Astro.url.pathname}>
+  <SplitShell pathname={Astro.url.pathname}>
     <div class="wrap detail-pane">
       <DetailCrumb items={detailTrail('Selected work', heading)} />
 
@@ -123,5 +121,4 @@ const catalog = project.tracks?.map((track) => ({ ...track, coverSlot: coverSlot
       <ProjectFoot />
     </div>
   </SplitShell>
-  <PreparedPreviews links={projectPreviewLinks(project)} />
 </Base>

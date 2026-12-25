@@ -1,9 +1,7 @@
 /* Work / view / legal chrome. Not loaded on the homepage. */
 
-/*
-  Split: home stays mounted; detail is a second grid track.
-  Always 2 tracks on wide so 0fr↔1fr can tween (Safari-safe, no absolute).
-*/
+/* A real rail is present on direct project documents before the first frame.
+   The responsive breakpoint, not asynchronous content, picks the pane count. */
 .split-shell {
   width: 100%;
 }
@@ -26,11 +24,6 @@
   min-width: 0;
 }
 
-@media (min-width: 64rem) {
-  .split-shell[data-open]:has(.split-main:empty) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 
 /* The body-level navbar stays outside all pane scrollports. */
 .split-shell:not([data-home-shell]) {
@@ -41,8 +34,7 @@
   isolation: isolate;
 }
 
-/* Narrow: same 0fr↔1fr column lerp as desktop. Home stays a track so it
-   can shrink away; header and footer stay in that scrolling page. */
+/* Narrow projects show only the detail pane; wide projects show both panes. */
 .split-detail {
   display: none;
 }
@@ -60,7 +52,7 @@
     height: calc(100dvh - var(--site-header-height));
     max-height: calc(100dvh - var(--site-header-height));
     overflow: hidden;
-    transition: grid-template-columns 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: none;
   }
 
   .split-shell[data-open] {
@@ -77,7 +69,11 @@
   }
 
   .split-shell[data-open] .split-main {
+    visibility: hidden;
     pointer-events: none;
+  }
+  .split-shell[data-direct-shell][data-open] > .split-main {
+    display: none;
   }
 
   .split-detail {
@@ -170,7 +166,7 @@
     width: 100%;
     height: calc(100dvh - var(--site-header-height));
     max-height: calc(100dvh - var(--site-header-height));
-    transition: grid-template-columns 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: none;
   }
 
   .split-shell[data-open] {
@@ -179,6 +175,11 @@
 
   .split-shell[data-open][data-active='view'] {
     grid-template-columns: minmax(0, 0fr) minmax(0, 1fr);
+  }
+
+  .split-shell[data-open][data-active='view'] .split-main {
+    visibility: hidden;
+    pointer-events: none;
   }
 
   .split-shell:not([data-home-shell]) .split-main {
@@ -281,7 +282,12 @@
   min-height: 100%;
 }
 
-/* Home-born overlay geometry is in globals.css. Kill grid lerp and opacity. */
+/* The direct slot remains mounted for history, but never paints beside its replacement. */
+.split-detail-slot[hidden] {
+  display: none !important;
+}
+
+/* Home-born narrow and external-preview overlay geometry is in globals.css. */
 .split-shell[data-home-shell],
 .split-shell[data-home-shell] .split-detail {
   transition: none;
@@ -309,9 +315,39 @@
 }
 
 @media (min-width: 64rem) {
+  .split-shell[data-home-shell][data-open]:not([data-active='view']) {
+    position: fixed;
+    inset: var(--site-header-height) 0 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    height: calc(100dvh - var(--site-header-height));
+    overflow: hidden;
+  }
+
+  .split-shell[data-home-shell][data-open]:not([data-active='view']) > .split-main {
+    height: 100%;
+    scrollbar-gutter: stable;
+    overflow-anchor: none;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .split-shell[data-home-shell][data-open]:not([data-active='view']) > .split-detail {
+    position: static;
+    height: 100%;
+    border-left: 1px solid var(--line);
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .split-shell[data-home-shell][data-open]:not([data-active='view']) > .split-main .hero-name-slot {
+    display: none;
+  }
+
   .split-shell[data-home-shell] .split-detail .wrap {
     width: min(40rem, 100%);
-    padding-top: 0.45rem;
+    padding-top: 1.75rem;
     padding-bottom: 2.5rem;
     padding-inline: 1.25rem;
   }
@@ -323,6 +359,9 @@
 
 [data-work-cache] {
   display: grid;
+}
+.split-shell[data-direct-shell] [data-work-cache]:not(:has([data-show])) {
+  display: none;
 }
 
 [data-work-pane] {
