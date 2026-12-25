@@ -49,9 +49,9 @@ export function capturePreviewReturn(): DockStart | undefined {
 }
 
 const dockPoses = [
-  ['.site-header-row', 'transform', 'translate3d(0px, 0px, 0px)'],
+  ['.site-header-pair', 'transform', 'translate3d(0px, 0px, 0px)'],
   ['.site-header-title', 'transform', 'scale(var(--nav-title-min-scale))'],
-  ['.site-header-action', 'transform', 'translate3d(calc(var(--site-header-gap) + (var(--nav-title-min-scale) - 1) * 100%), -50%, 0)'],
+  ['.site-header-action', 'transform', 'translate3d(calc(var(--site-header-gap) + (var(--nav-title-min-scale) - 1) * var(--nav-title-width)), -50%, 0)'],
   ['.site-header-bg', 'opacity', '1'],
 ] as const;
 
@@ -124,10 +124,14 @@ export function initHireMe() {
   const nav = document.querySelector<HTMLElement>('[data-site-header][data-home-nav]');
   const slot = document.querySelector<HTMLElement>('[data-nav-hero]');
   const row = nav?.querySelector<HTMLElement>('.site-header-row');
-  if (!nav || !slot || !row || nav.hasAttribute('data-nav-ready')) return;
+  const pair = nav?.querySelector<HTMLElement>('.site-header-pair');
+  const title = nav?.querySelector<HTMLElement>('.site-header-title');
+  if (!nav || !slot || !row || !pair || !title || nav.hasAttribute('data-nav-ready')) return;
   const header = nav;
   const hero = slot;
   const headerRow = row;
+  const headerPair = pair;
+  const headerTitle = title;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const native = nativeScrollMotion();
   let distance = 1;
@@ -165,7 +169,16 @@ export function initHireMe() {
     if (!raf) raf = requestAnimationFrame(update);
   }
 
+  let titleWidth = 0;
+  function setTitleWidth(width: number) {
+    if (width > 0 && Math.abs(width - titleWidth) > .01) {
+      titleWidth = width;
+      header.style.setProperty('--nav-title-width', `${width}px`);
+    }
+  }
+
   function resize() {
+    const width = parseFloat(getComputedStyle(headerTitle).width);
     const r = hero.getBoundingClientRect();
     distance = r.top + window.scrollY + (r.height - headerRow.offsetHeight) / 2;
     if (!CSS.supports('transform: scale(calc(10px / 5px))')) {
@@ -175,6 +188,7 @@ export function initHireMe() {
       const base = compactRem * parseFloat(getComputedStyle(document.documentElement).fontSize);
       if (base) header.style.setProperty('--nav-title-scale', String(parseFloat(getComputedStyle(hero).fontSize) / base));
     }
+    setTitleWidth(width);
     cancelAnimationFrame(raf);
     update();
   }
@@ -185,12 +199,12 @@ export function initHireMe() {
     resize();
   }
 
-  function snapshot(rowTransform?: string): NavPose[] {
+  function snapshot(pairTransform?: string): NavPose[] {
     return dockPoses.flatMap(([selector, property, docked]) => {
       const element = header.querySelector<HTMLElement>(selector);
       if (!element) return [];
-      const from = element === headerRow && rowTransform !== undefined
-        ? rowTransform
+      const from = element === headerPair && pairTransform !== undefined
+        ? pairTransform
         : getComputedStyle(element)[property];
       return [{ element, property, from, docked }];
     });
@@ -199,12 +213,12 @@ export function initHireMe() {
   readPreviewDock = () => {
     if (motion.matches || typeof header.animate !== 'function') return;
     // A touch gesture can leave scrollY and the visible transform out of sync.
-    const rowTransform = getComputedStyle(headerRow).transform;
-    const travel = rowTransform === 'none' ? 0 : new DOMMatrixReadOnly(rowTransform).m42;
+    const pairTransform = getComputedStyle(headerPair).transform;
+    const travel = pairTransform === 'none' ? 0 : new DOMMatrixReadOnly(pairTransform).m42;
     if (travel < 0.25) return;
     const lift = header.getBoundingClientRect().top;
     const progress = 1 - navProgress(travel + lift, distance, false);
-    const poses = snapshot(addLift(rowTransform, lift));
+    const poses = snapshot(addLift(pairTransform, lift));
     return () => {
       const held = holdNavPose(poses);
       const fadeHold = progress < 0.75 ? (0.75 - progress) / (1 - progress) : 0;
@@ -216,12 +230,12 @@ export function initHireMe() {
     if (motion.matches || typeof header.animate !== 'function') return;
     const poses = snapshot();
     const origin = header.getBoundingClientRect().top;
-    const initial = headerRow.getBoundingClientRect();
-    const initialRow = poses.find(pose => pose.element === headerRow)?.from ?? 'none';
+    const initial = headerPair.getBoundingClientRect();
+    const initialPair = poses.find(pose => pose.element === headerPair)?.from ?? 'none';
     const alignOrigin = () => {
       const delta = origin - header.getBoundingClientRect().top;
       for (const pose of poses) {
-        if (pose.element === headerRow) pose.from = addLift(initialRow, delta);
+        if (pose.element === headerPair) pose.from = addLift(initialPair, delta);
       }
     };
 
@@ -245,7 +259,7 @@ export function initHireMe() {
         // With the native timeline suspended, the ordinary CSS fallback
         // resolves the exact home pose at this scroll offset. No intervening paint.
         held.write(false);
-        const destination = headerRow.getBoundingClientRect();
+        const destination = headerPair.getBoundingClientRect();
         const targets = poses.map(({ element, property }) => getComputedStyle(element)[property]);
         held.write(true);
         const remaining = Math.max(Math.abs(destination.top - initial.top), Math.abs(destination.left - initial.left));
@@ -265,6 +279,11 @@ export function initHireMe() {
 
   bindMode();
   header.setAttribute('data-nav-ready', '');
+  // Font loading and responsive layout can alter intrinsic width. A ResizeObserver
+  // watches the untransformed content box, so scrolling never triggers this.
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(([entry]) => setTitleWidth(entry.contentRect.width)).observe(headerTitle);
+  }
   window.addEventListener('resize', resize, { passive: true });
   window.addEventListener('pageshow', resize, { passive: true });
   motion.addEventListener('change', bindMode);

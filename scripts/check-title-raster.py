@@ -113,6 +113,36 @@ def route_request(route, origin):
     return route.continue_()
 
 
+
+def narrow_checks(browser, origin, output, baseline=False):
+    """Check transformed live link targets, scroll and keyboard focus at breakpoints."""
+    data={}
+    for width in (320,359,390,560,712):
+        ctx=browser.new_context(viewport={'width':width,'height':844},device_scale_factor=2,color_scheme='dark',service_workers='block')
+        ctx.route('**/*',lambda r:route_request(r,origin));page=ctx.new_page();page.goto(origin+'/');page.evaluate('document.fonts.ready');settle(page)
+        first=page.evaluate(STATE);distance=first['distance'];phases={}
+        for phase,t in (('expanded',0),('mid',.5),('compact',1.2)):
+            page.evaluate('(y)=>scrollTo({left:0,top:y,behavior:"instant"})',round(distance*t));settle(page)
+            s=page.evaluate(STATE);verify(s,baseline=baseline)
+            a,b=s['title'],s['button'];assert a['x']>=0 and b['x']+b['width']<=width+.5,s
+            points={'title':[a['x']+a['width']/2,a['y']+a['height']/2],'button':[b['x']+b['width']/2,b['y']+b['height']/2],'gap':[(a['x']+a['width']+b['x'])/2,a['y']+a['height']/2]}
+            hit=page.evaluate("""pts=>Object.fromEntries(Object.entries(pts).map(([k,[x,y]])=>{const a=document.elementFromPoint(x,y)?.closest('a');return [k,a?.matches('.site-header-title a')?'title':a?.matches('.site-header .hire-me')?'button':'other']}))""",points)
+            assert hit=={'title':'title','button':'button','gap':'other'},(width,phase,hit)
+            sw=page.evaluate('document.documentElement.scrollWidth');page.evaluate('(y)=>scrollTo({left:100,top:y,behavior:"instant"})',round(distance*t));settle(page);sx=page.evaluate('scrollX')
+            if not baseline:assert sw<=width and sx==0,(width,phase,sw,sx)
+            page.evaluate('(y)=>scrollTo({left:0,top:y,behavior:"instant"})',round(distance*t));settle(page)
+            phases[phase]={'scrollWidth':sw,'scrollXAfterAttempt':sx,'hit':hit}
+        page.evaluate('scrollTo({top:0,behavior:"instant"})');settle(page)
+        page.locator(TITLE+' a').focus();page.keyboard.press('Tab')
+        focus=page.evaluate("""() => {const e=document.activeElement,n=e.closest('.site-header'),r=e.getBoundingClientRect(),nr=n.getBoundingClientRect(),c=getComputedStyle(e);return {hire:e.matches('.hire-me'),left:r.left,right:r.right,navLeft:nr.left,navRight:nr.right,outlineWidth:parseFloat(c.outlineWidth),outlineOffset:parseFloat(c.outlineOffset),outlineStyle:c.outlineStyle,focusVisible:e.matches(':focus-visible')}}""")
+        assert focus['hire'] and focus['focusVisible'],focus
+        extent=max(0,focus['outlineWidth']+focus['outlineOffset']) if focus['outlineStyle']!='none' else 0
+        if not baseline: assert focus['left']-extent>=focus['navLeft']-.5 and focus['right']+extent<=focus['navRight']+.5,(width,focus)
+        page.screenshot(path=str(output/f'narrow-{width}-focus.png'),caret='hide')
+        data[str(width)]={'phases':phases,'focus':focus};ctx.close()
+    (output/'narrow-geometry.json').write_text(json.dumps(data,indent=2)+'\n')
+    print('320/359/390/560/712px: hit targets, gap, actual scroll and focus rings passed',flush=True)
+
 def main():
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('engine',choices=['chromium','firefox','webkit']);cli.add_argument('--origin',default='http://127.0.0.1:3000')
@@ -177,6 +207,7 @@ def main():
                     assert max(states['expandedPixelError'].values())<3,states['expandedPixelError']
                 (folder/'geometry.json').write_text(json.dumps(states,indent=2)+'\n');ctx.close()
                 print(f'{width}px DPR{dpr}: title, scroll, dock, Back/Forward, resize, direct and focus passed',flush=True)
+        narrow_checks(browser,origin,out,args.baseline)
         ctx=browser.new_context(viewport={'width':390,'height':844},reduced_motion='reduce',service_workers='block');ctx.route('**/*',lambda r:route_request(r,origin))
         page=ctx.new_page();page.goto(origin+'/');settle(page);s=page.evaluate(STATE);verify(s,hero=True,baseline=args.baseline)
         page.evaluate('(y)=>scrollTo({top:y,behavior:"instant"})',round(s['distance']*1.1));settle(page);verify(page.evaluate(STATE),compact=True,baseline=args.baseline)
