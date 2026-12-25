@@ -202,7 +202,19 @@ def inspect(browser, engine, root, projects, origin, candidate, shots, profiles)
                     link.click(); page.wait_for_function('s=>location.pathname===`/work/${s}`',arg=slug,timeout=15000)
                     timings.append({'entry':entry,'profile':name,'slug':slug,'click_to_url_ms':round((time.monotonic()-start)*1000,2),'home_resource_bytes_observed':cold})
                 track=active_track(page,slug if entry=='home-overlay' else None); stable=None
-                if entry=='home-overlay':assert page.evaluate('s=>history.state?.workRoute===s',slug),(name,slug)
+                if entry=='home-overlay':
+                    assert page.evaluate('s=>history.state?.workRoute===s',slug),(name,slug)
+                    page.locator(f'[data-work-pane="{slug}"][data-show][data-islands=ready]').wait_for(state='attached',timeout=15000)
+                else:
+                    # This assertion measures slide changes, not the one-time
+                    # SSR-to-hydrated viewport/scrollbar adjustment. Wait for
+                    # actual carousel/player islands before the first measure.
+                    track.scroll_into_view_if_needed()
+                    page.wait_for_function('''()=>{const t=document.querySelector('.carousel-track');
+                      const article=t?.closest('article');return article&&!article.querySelector('astro-island[ssr]')&&
+                        !t.closest('astro-island[ssr]')}''',timeout=15000)
+                page.evaluate('()=>document.fonts.ready')
+                page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
                 for idx,source in enumerate(images):
                     if idx:
                         track.locator('xpath=../../..').get_by_role('button',name='Next image',exact=True).click()
