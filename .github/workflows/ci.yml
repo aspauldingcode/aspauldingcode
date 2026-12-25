@@ -101,6 +101,7 @@ jobs:
           done
           python scripts/check-portfolio-browsers.py ${{ matrix.engine }}
           python scripts/check-title-raster.py ${{ matrix.engine }}
+          python scripts/check-split-layout.py ${{ matrix.engine }}
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -113,7 +114,9 @@ jobs:
         if: always()
         with:
           name: title-raster-${{ matrix.engine }}
-          path: title-raster-proof/
+          path: |
+            title-raster-proof/
+            split-layout-proof/
           if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4

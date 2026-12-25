@@ -10,11 +10,11 @@ import SiteFooter from '@/components/SiteFooter';
 import { homeModel } from '@/lib/homeData';
 import { portfolioPreviewLinks } from '@/lib/preparedPreviews';
 
-const { showHomeChrome = true } = Astro.props;
+const { showHomeChrome = true, activeProject, includePreparedPreviews = true } = Astro.props;
 const home = homeModel();
 ---
 
-<div class="wrap">
+<div class="wrap" data-nosnippet={showHomeChrome ? undefined : true}>
   <header class="hero">
     <Image
       class="avatar"
@@ -22,7 +22,7 @@ const home = homeModel();
       alt={`${home.name}, square portrait`}
       width={112}
       height={112}
-      loading="eager"
+      loading={showHomeChrome ? "eager" : "lazy"}
       decoding="async"
     />
     <div class="hero-text">
@@ -94,7 +94,7 @@ const home = homeModel();
     <ul class="projects">
       {
         home.galleryWork.map((project) => (
-          <li class="project-row" data-slug={project.slug} data-cover={project.cover}>
+          <li class:list={["project-row", { "is-active": activeProject === project.slug }]} data-slug={project.slug} data-cover={project.cover}>
             <a href={`/work/${project.slug}`} class="project-thumb-link">
               <Image
                 src={`/work-thumb/${project.slug}.avif`}
@@ -108,7 +108,7 @@ const home = homeModel();
             </a>
             <div>
               <h3>
-                <a href={`/work/${project.slug}`}>{project.title}</a>
+                <a href={`/work/${project.slug}`} aria-current={activeProject === project.slug ? "page" : undefined}>{project.title}</a>
               </h3>
               {project.years ? <p class="years">{project.years}</p> : null}
               {project.starLabel ? <p class="project-stars">{project.starLabel}</p> : null}
@@ -209,7 +209,7 @@ const home = homeModel();
   <SiteFooter />
 </div>
 
-<PreparedPreviews links={portfolioPreviewLinks(home)} />
+{includePreparedPreviews && <PreparedPreviews links={portfolioPreviewLinks(home)} />}
 
 <script>
   import '@/scripts/home';

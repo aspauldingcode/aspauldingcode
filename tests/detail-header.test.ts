@@ -9,7 +9,7 @@ describe('persistent site header', () => {
     expect(src('pages/index.astro')).toContain('header="home"');
     expect(src('pages/work/[slug].astro')).toContain('header="detail"');
     expect(src('pages/view.astro')).toContain('header="detail"');
-    expect(src('components/SplitShell.tsx')).not.toContain('Header');
+    expect(src('components/SplitShell.astro')).not.toContain('Header');
     expect(src('components/HomePage.astro')).not.toContain('<SiteHeader');
     expect(src('pages/home-fragment.astro')).toContain('<HomePage showHomeChrome={false} />');
     const route = src('scripts/work-route.ts');

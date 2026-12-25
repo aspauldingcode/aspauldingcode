@@ -34,6 +34,50 @@ let homeTitle = '';
 let viewMounted = false;
 let navigation = 0;
 const initialHref = window.location.href;
+const initialSlug = workSlugFromPathname(window.location.pathname);
+const initialTitle = document.title;
+const narrow = window.matchMedia('(max-width: 63.999rem)');
+let homeReturnScroll = 0;
+let railScroll = 0;
+let railActive = false;
+let railRestoreFrame = 0;
+
+function currentWideRail(shell: HTMLElement): boolean {
+  return shell.hasAttribute('data-open') && shell.dataset.active !== VIEW_PANE && !narrow.matches;
+}
+
+function syncRail(shell: HTMLElement, wasWide: boolean) {
+  const main = shell.querySelector('.split-main');
+  if (!(main instanceof HTMLElement)) return;
+  const open = shell.hasAttribute('data-open');
+  const wide = currentWideRail(shell);
+  if (!wide || wide !== wasWide) {
+    // CSS can reset scrollTop before the media-query change callback arrives.
+    // Don't let a queued layout scroll event overwrite the saved wide offset.
+    cancelAnimationFrame(railRestoreFrame);
+    railRestoreFrame = 0;
+    railActive = false;
+    if (wide) {
+      const saved = railScroll;
+      const restore = () => main.scrollTo({ top: saved, behavior: 'instant' });
+      restore();
+      railRestoreFrame = requestAnimationFrame(() => {
+        if (!currentWideRail(shell)) { railRestoreFrame = 0; return; }
+        restore();
+        railRestoreFrame = requestAnimationFrame(() => {
+          railRestoreFrame = 0;
+          railActive = currentWideRail(shell);
+        });
+      });
+    }
+  } else if (!railRestoreFrame) {
+    railActive = true;
+  }
+  const hide = open && !wide;
+  main.toggleAttribute('inert', hide);
+  if (hide) main.setAttribute('aria-hidden', 'true');
+  else main.removeAttribute('aria-hidden');
+}
 
 function warmNearbyProjects() {
   if (!canPrefetch() || typeof IntersectionObserver === 'undefined') return;
@@ -45,18 +89,6 @@ function warmNearbyProjects() {
     }
   }, { rootMargin: '720px 0px' });
   document.querySelectorAll('.project-row[data-slug]').forEach((row) => observer.observe(row));
-}
-
-function knownSlugs(): string[] {
-  const slugs = new Set<string>();
-  document.querySelectorAll<HTMLElement>('.project-row[data-slug]').forEach((row) => {
-    if (row.dataset.slug) slugs.add(row.dataset.slug);
-  });
-  document.querySelectorAll<HTMLAnchorElement>('a[href^="/work/"]').forEach((a) => {
-    const slug = workSlugFromPathname(a.pathname);
-    if (slug) slugs.add(slug);
-  });
-  return [...slugs];
 }
 
 function waitLink(link: HTMLLinkElement): Promise<void> {
@@ -91,6 +123,9 @@ function ensureShell(): HTMLElement | null {
   const existing = document.querySelector('.split-shell');
   if (existing instanceof HTMLElement) return existing;
 
+  // The home router is lazy. Reparenting an already-scrolled document
+  // momentarily collapses its scrollport in WebKit; preserve the user's offset.
+  const rootScroll = window.scrollY;
   const shell = document.createElement('div');
   shell.className = 'split-shell';
   shell.setAttribute('data-home-shell', '');
@@ -115,6 +150,7 @@ function ensureShell(): HTMLElement | null {
     if (node === header) continue;
     main.append(node);
   }
+  if (rootScroll) window.scrollTo({ top: rootScroll, behavior: 'instant' });
   return shell;
 }
 
@@ -132,11 +168,15 @@ function cacheHost(): HTMLElement | null {
   return host;
 }
 
-function hideReactSlot(hide: boolean) {
+function hideDirectSlot(hide: boolean) {
   document
-    .querySelectorAll('.split-shell[data-react-shell] .split-detail-slot:not([data-work-cache])')
+    .querySelectorAll('.split-shell[data-direct-shell] [data-direct-slot]')
     .forEach((el) => {
-      if (el instanceof HTMLElement) el.hidden = hide;
+      if (!(el instanceof HTMLElement)) return;
+      el.hidden = hide;
+      el.toggleAttribute('inert', hide);
+      if (hide) el.setAttribute('aria-hidden', 'true');
+      else el.removeAttribute('aria-hidden');
     });
 }
 
@@ -145,6 +185,13 @@ function syncChrome(slug: string | null, open: boolean, animateReturn = true) {
   if (!(shell instanceof HTMLElement)) return;
   const homeShell = shell.hasAttribute('data-home-shell');
   const wasOpen = shell.hasAttribute('data-open');
+  const wasWide = currentWideRail(shell);
+  const main = shell.querySelector('.split-main');
+  if (wasWide && railActive && main instanceof HTMLElement) railScroll = main.scrollTop;
+  if (homeShell && open && !wasOpen) {
+    homeReturnScroll = window.scrollY;
+    railScroll = homeReturnScroll;
+  }
   const resume = homeShell && wasOpen && !open && animateReturn ? capturePreviewReturn() : undefined;
   if (homeShell && open !== wasOpen) cancelPreviewDock();
   if (open) {
@@ -157,18 +204,15 @@ function syncChrome(slug: string | null, open: boolean, animateReturn = true) {
   if (homeShell) {
     document.documentElement.classList.toggle('work-open', open);
     document.body.classList.toggle('work-open', open);
+    if (wasOpen && !open) {
+      // CSS smooth scrolling is for intentional navigation, not history restore.
+      window.scrollTo({ top: homeReturnScroll, behavior: 'instant' });
+    }
   }
   resume?.();
 
-  const main = shell.querySelector('.split-main');
   const detail = shell.querySelector('.split-detail');
-  const narrow = window.matchMedia('(max-width: 63.999rem)');
-  if (main instanceof HTMLElement) {
-    const hide = open && (homeShell || narrow.matches);
-    main.toggleAttribute('inert', hide);
-    if (hide) main.setAttribute('aria-hidden', 'true');
-    else main.removeAttribute('aria-hidden');
-  }
+  syncRail(shell, wasWide);
   if (detail instanceof HTMLElement) {
     detail.toggleAttribute('inert', !open);
     if (open) detail.removeAttribute('aria-hidden');
@@ -218,9 +262,12 @@ function queuePaneHydrate(pane: HTMLElement) {
 
 /** One compositor frame: visibility / data-open. No parse, no fetch, no innerHTML. */
 function showPrepared(slug: string): boolean {
+  const directSlot = slug === initialSlug && !startedOnHome
+    ? document.querySelector<HTMLElement>('[data-direct-slot]')
+    : null;
   const pane = panes.get(slug);
   const host = cacheHost();
-  if (!pane || !host) return false;
+  if ((!pane && !directSlot) || !host) return false;
   const dock = startedOnHome && !document.body.classList.contains('work-open')
     ? capturePreviewDock()
     : undefined;
@@ -229,9 +276,9 @@ function showPrepared(slug: string): boolean {
   }
   const direct = document.querySelector('[data-direct-preview]');
   if (direct) unloadPreviewFrames(direct);
-  hideReactSlot(true);
+  hideDirectSlot(!directSlot);
   const shell = host.closest('.split-shell');
-  if (shell instanceof HTMLElement && !shell.hasAttribute('data-react-shell')) {
+  if (shell instanceof HTMLElement && !shell.hasAttribute('data-direct-shell')) {
     shell.setAttribute('data-instant', '');
   }
   for (const child of host.children) {
@@ -241,15 +288,16 @@ function showPrepared(slug: string): boolean {
   }
   syncChrome(slug.startsWith('view:') ? VIEW_PANE : slug, true);
   dock?.();
-  const title = titles.get(slug);
+  const title = directSlot ? initialTitle : titles.get(slug);
   if (title) document.title = title;
-  setPreviewTabIcon(slug.startsWith('view:') ? previewPaneIcon(pane) : null);
+  setPreviewTabIcon(slug.startsWith('view:') && pane ? previewPaneIcon(pane) : null);
   const scroller = host.closest('.split-detail');
   if (scroller instanceof HTMLElement) scroller.scrollTop = 0;
   return true;
 }
 
 async function prepareSlug(slug: string, force = false): Promise<HTMLElement | null> {
+  if (slug === initialSlug && !startedOnHome) return null;
   const ready = panes.get(slug);
   if (ready) return ready;
   const pending = inflight.get(slug);
@@ -296,6 +344,11 @@ async function prepareSlug(slug: string, force = false): Promise<HTMLElement | n
 export function openPreparedWork(slug: string, push: boolean) {
   const token = ++navigation;
   const path = workPath(slug);
+  // A direct external preview deliberately has no project rail.
+  if (!startedOnHome && !initialSlug) {
+    window.location.assign(path);
+    return;
+  }
   const show = () => {
     if (!showPrepared(slug)) return false;
     if (push && window.location.pathname !== path) {
@@ -416,7 +469,7 @@ function closeToHome(push: boolean, animateReturn = true) {
       }
     }
   }
-  hideReactSlot(false);
+  hideDirectSlot(false);
   syncChrome(null, false, animateReturn);
   if (homeTitle) document.title = homeTitle;
   setPreviewTabIcon(null);
@@ -458,7 +511,8 @@ function onClick(event: Event) {
     const already = document.querySelector(
       `.split-shell[data-open][data-active="${slug}"]`
     );
-    if (already && panes.get(slug)?.hasAttribute('data-show')) return;
+    if (already && (panes.get(slug)?.hasAttribute('data-show') ||
+      (slug === initialSlug && document.querySelector('[data-direct-slot]:not([hidden])')))) return;
     openPreparedWork(slug, true);
     return;
   }
@@ -540,7 +594,7 @@ function onPop() {
         setPaneShown(child, false);
         unloadPreviewFrames(child);
       }
-      hideReactSlot(false);
+      hideDirectSlot(false);
       syncChrome(VIEW_PANE, true);
       const mount = document.querySelector('[data-direct-preview]');
       if (mount) {
@@ -561,10 +615,32 @@ export function bootWorkRoute() {
   startedOnHome = window.location.pathname === '/';
   if (startedOnHome) {
     homeTitle = document.title;
+    // Wide projects temporarily replace the root scrollport with two panes.
+    // Native history would otherwise remember the clamped root offset (zero).
+    history.scrollRestoration = 'manual';
     ensureShell();
   }
   const initial = workSlugFromPathname(window.location.pathname);
+  const initialRail = document.querySelector<HTMLElement>('.split-main');
+  // The static direct rail is usable before the lazy router starts.
+  if (initial && initialRail && !narrow.matches) railScroll = initialRail.scrollTop;
   if (initial) syncChrome(initial, true);
+  initialRail?.addEventListener('scroll', (event) => {
+    const main = event.currentTarget;
+    const shell = document.querySelector<HTMLElement>('.split-shell');
+    if (main instanceof HTMLElement && shell && railActive && currentWideRail(shell)) {
+      railScroll = main.scrollTop;
+    }
+  }, { passive: true });
+  let previousWide = !narrow.matches;
+  narrow.addEventListener('change', () => {
+    const shell = document.querySelector<HTMLElement>('.split-shell');
+    if (shell) {
+      const wasWide = shell.hasAttribute('data-open') && shell.dataset.active !== VIEW_PANE && previousWide;
+      syncRail(shell, wasWide);
+    }
+    previousWide = !narrow.matches;
+  });
 
   window.addEventListener(CLOSE_WORK_EVENT, () => {
     if (startedOnHome) closeToHome(false, false);
@@ -584,7 +660,5 @@ export function bootWorkRoute() {
     warmNearbyProjects();
     return;
   }
-  const slugs = knownSlugs();
-  const first = initial ? [initial, ...slugs.filter((s) => s !== initial)] : slugs;
-  for (const slug of first) void prepareSlug(slug, slug === initial || canPrefetch());
+  if (initial) warmNearbyProjects();
 }
