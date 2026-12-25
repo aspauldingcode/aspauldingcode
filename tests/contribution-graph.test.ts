@@ -27,8 +27,9 @@ describe('contribution graph', () => {
   });
 
   it('keeps contributions.json out of the work-column React tree', () => {
-    const shell = readFileSync(path.join(root, 'src/components/SplitShell.tsx'), 'utf8');
+    const shell = readFileSync(path.join(root, 'src/components/SplitShell.astro'), 'utf8');
     expect(shell).not.toMatch('contributions.json');
-    expect(shell).toContain('/home-fragment');
+    expect(shell).toContain('<HomePage showHomeChrome={false} activeProject={active} includePreparedPreviews={false} />');
+    expect(shell).not.toContain('/home-fragment');
   });
 });

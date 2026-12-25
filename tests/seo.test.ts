@@ -45,15 +45,16 @@ describe('SEO', () => {
     expect(projectJsonLd(whisperer!)['@type']).toBe('SoftwareApplication');
   });
 
-  it('work pages are unique documents, not a homepage dump', () => {
+  it('work pages retain unique detail documents and share the static rail', () => {
     const page = readFileSync(path.join(root, 'src/pages/work/[slug].astro'), 'utf8');
     expect(page).toContain('project-detail');
     expect(page).not.toContain('HomePage');
     expect(page).toContain('SplitShell');
-    const shell = readFileSync(path.join(root, 'src/components/SplitShell.tsx'), 'utf8');
-    expect(shell).toContain('data-react-shell');
-    expect(shell).toContain('/home-fragment');
-    expect(shell).toContain('bootHome');
+    const shell = readFileSync(path.join(root, 'src/components/SplitShell.astro'), 'utf8');
+    expect(shell).toContain('data-direct-shell');
+    expect(shell).not.toContain('/home-fragment');
+    expect(shell).toContain('<HomePage showHomeChrome={false} activeProject={active} includePreparedPreviews={false} />');
+    expect(shell).toContain("import '@/scripts/home'");
     expect(shell).not.toContain('work-html');
     expect(shell).not.toContain('dangerouslySetInnerHTML');
     const home = readFileSync(path.join(root, 'src/components/HomePage.astro'), 'utf8');

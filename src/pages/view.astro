@@ -5,7 +5,7 @@ import workSheet from '@/styles/work.css?url';
 import EmbedViewer from '@/components/EmbedViewer';
 import PreparedPreviews from '@/components/PreparedPreviews.astro';
 import { portfolioPreviewLinks } from '@/lib/preparedPreviews';
-import SplitShell from '@/components/SplitShell';
+import SplitShell from '@/components/SplitShell.astro';
 import Base from '@/layouts/Base.astro';
 
 const seo = {
@@ -17,7 +17,7 @@ const seo = {
 ---
 
 <Base header="detail" seo={seo} sheets={[workSheet]}>
-  <SplitShell client:idle pathname="/view">
+  <SplitShell pathname="/view">
     <div data-direct-preview></div>
     <div data-direct-preview-fallback><EmbedViewer client:visible standalone /></div>
   </SplitShell>
