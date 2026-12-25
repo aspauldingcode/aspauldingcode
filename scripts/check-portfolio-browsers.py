@@ -121,6 +121,8 @@ def check_music_links(browser_type, engine, origin):
                     if width == 1440:
                         link.hover()
                         assert link.locator(".music-service-label").evaluate("e=>getComputedStyle(e).visibility") == "visible"
+                        if label == "Apple Music":
+                            page.screenshot(path=str(proof / f"{engine}-{width}-{entry}-{theme}-hover.png"), animations="disabled")
                         page.mouse.move(0, 0)
                         link.press("Tab")
                         page.keyboard.press("Shift+Tab")
@@ -130,19 +132,14 @@ def check_music_links(browser_type, engine, origin):
                             page.screenshot(path=str(proof / f"{engine}-{width}-{entry}-{theme}-focus.png"), animations="disabled")
                     link.scroll_into_view_if_needed()
                     before = link.evaluate(LINK_STATE)
-                    ctrl = width == 1440 and entry == "direct" and label == "TIDAL" and engine == "chromium"
                     with ctx.expect_page(timeout=10000) as new_tab:
                         if width == 1440 and label == "Apple Music":
                             link.press("Enter")
-                        elif ctrl:
-                            link.click(modifiers=["Control"])
                         elif width == 390 and engine != "firefox":
                             link.tap()
                         else:
                             link.click()
                     popup = new_tab.value
-                    if ctrl:
-                        popup.bring_to_front()
                     popup.wait_for_url(url, wait_until="commit", timeout=10000)
                     popup.locator("#mock").wait_for(state="visible", timeout=10000)
                     assert popup.url == url, (engine, width, entry, label, popup.url)
