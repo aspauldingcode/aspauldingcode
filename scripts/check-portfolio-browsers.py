@@ -98,6 +98,14 @@ def check_music_links(browser_type, engine, origin):
                         assert image.evaluate("img => img.naturalWidth === img.naturalHeight")
                     else:
                         assert link.locator("svg path").count() == 1
+                        palette = {"Spotify": "rgb(30, 215, 96)", "Apple Music": "rgb(250, 36, 60)",
+                                   "TIDAL": "rgb(255, 255, 255)" if theme == "dark" else "rgb(0, 0, 0)",
+                                   "Deezer": "rgb(162, 56, 255)", "Pandora": "rgb(34, 64, 153)",
+                                   "YouTube": "rgb(255, 0, 0)"}
+                        assert link.locator("svg").evaluate("e=>getComputedStyle(e).fill") == palette[label]
+                    if label == "Apple Music":
+                        mark = link.locator(".music-service-mark").bounding_box()
+                        assert mark and abs(mark["width"] - 30) <= .1 and abs(mark["height"] - 30) <= .1, mark
                     assert link.locator(".music-service-mark").get_attribute("aria-hidden") == "true"
                     assert link.locator(".music-service-label").text_content() == label
                     link.scroll_into_view_if_needed()
