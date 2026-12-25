@@ -27,6 +27,7 @@ import {
 } from '@/lib/seo';
 import { formatProjectStars, formatStarCount, starsForHref } from '@/lib/projectStars';
 import { viewHref } from '@/lib/viewHref';
+import { musicServiceArtwork, musicServiceIcons } from '@/lib/musicServiceIcons';
 
 export function getStaticPaths() {
   return getProjectSlugs().map((slug) => ({ params: { slug } }));
@@ -95,15 +96,33 @@ const catalog = project.tracks?.map((track) => ({ ...track, coverSlot: coverSlot
 
         {
           project.links.length > 0 ? (
-            <ul class="links">
+            <ul class:list={['links', project.links.some(link => link.icon) && 'music-service-links']} aria-label={project.music ? 'Music services and YouTube' : undefined}>
               {project.links.map((link) => {
                 const count = starsForHref(link.href);
                 const label =
                   count != null ? `${link.label} (${formatStarCount(count)})` : link.label;
-                const href = link.href.startsWith('/') ? link.href : viewHref(link.href);
+                const external = link.external === true;
+                const href = external || link.href.startsWith('/') ? link.href : viewHref(link.href);
+                const key = external ? link.icon : undefined;
+                const icon = key && key in musicServiceIcons ? musicServiceIcons[key as keyof typeof musicServiceIcons] : null;
+                const artwork = key && key in musicServiceArtwork ? musicServiceArtwork[key as keyof typeof musicServiceArtwork] : null;
                 return (
                   <li>
-                    <a href={href}>{label}</a>
+                    {icon || artwork ? (
+                      <a class="ctrl music-service-link" href={href} target="_blank" rel="noopener noreferrer"
+                        aria-label={label} title={label}>
+                        {artwork ? (
+                          <img class="music-service-mark music-service-artwork" src={artwork} width="30" height="30"
+                            alt="" aria-hidden="true" decoding="async" />
+                        ) : (
+                          <svg class:list={['music-service-mark', link.icon]} width="24" height="24" viewBox="0 0 24 24"
+                            aria-hidden="true" focusable="false"><path d={icon} /></svg>
+                        )}
+                        <span class="music-service-label" aria-hidden="true">{label}</span>
+                      </a>
+                    ) : (
+                      <a href={href} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>{label}</a>
+                    )}
                   </li>
                 );
               })}

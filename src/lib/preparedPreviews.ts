@@ -6,7 +6,7 @@ import { viewHref, viewQueryFromHref } from '@/lib/viewHref';
 export type PreviewLink = { href: string; label: string; section: string; description?: string };
 
 export function projectPreviewLinks(project: Pick<ProjectMeta, 'links' | 'title' | 'blurb'>): PreviewLink[] {
-  return project.links.map((link) => ({
+  return project.links.filter((link) => link.external !== true).map((link) => ({
     href: viewHref(link.href),
     label: link.label === 'GitHub' ? project.title : link.label,
     description: link.label === 'GitHub' ? project.blurb : undefined,
