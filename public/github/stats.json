@@ -1,6 +1,6 @@
 {
   "login": "aspauldingcode",
-  "generatedAt": "2026-12-25T15:45:10.716Z",
+  "generatedAt": "2026-12-25T16:39:59.654Z",
   "fromYear": 2023,
   "attributionOrgs": [
     "Wawona"
@@ -9,9 +9,9 @@
     "wawona/agent-device"
   ],
   "metrics": {
-    "commits": 6104,
-    "contributions": 7234,
-    "pullRequests": 132,
+    "commits": 6108,
+    "contributions": 7247,
+    "pullRequests": 141,
     "issues": 848,
     "reviews": 17,
     "repositories": 98,
@@ -27,7 +27,7 @@
   "languages": [
     {
       "name": "Python",
-      "size": 22968249,
+      "size": 23037051,
       "percent": 32.4,
       "color": "#3572A5"
     },
@@ -58,7 +58,7 @@
     {
       "name": "C",
       "size": 4152743,
-      "percent": 5.9,
+      "percent": 5.8,
       "color": "#555555"
     },
     {
@@ -75,8 +75,8 @@
     },
     {
       "name": "Other",
-      "size": 3214959,
-      "percent": 4.5,
+      "size": 3239685,
+      "percent": 4.6,
       "color": "#8b949e"
     }
   ]

@@ -24,6 +24,11 @@ describe('Wawona portfolio copy', () => {
       expect(work).toContain(platform);
     }
     expect(work).toContain('not a list of released builds');
+    expect(work).toContain('where implemented');
+    expect(work).not.toContain('Each platform has a native compositor implementation');
+    expect(work).toContain('Historical Wawona experiment running Weston on macOS');
+    expect(work).toContain('Weston is not bundled in current Wawona');
+    expect(work).toContain('href="https://wawona.io/compatibility/" target="_blank" rel="noopener noreferrer"');
     expect(resume.publications[0].summary).toContain('earlier prototype');
   });
 });
