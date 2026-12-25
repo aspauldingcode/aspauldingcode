@@ -38,6 +38,21 @@ describe('persistent site header', () => {
     expect(css).not.toContain('is-group-hidden');
     expect(src('styles/work.css')).toMatch(/\.split-shell\[data-open\] \.split-detail > \.split-detail-slot \{\s*isolation: isolate;\s*\}/);
   });
+  it('never magnifies a compact text raster and releases the expanded layer at rest', () => {
+    const css = src('styles/globals.css');
+    const runtime = src('lib/hireMeRuntime.ts');
+    expect(css).toContain('--nav-title-raster-size: var(--hero-title-size)');
+    expect(css).toMatch(/\.site-header-action \{[^}]+width: max-content;[^}]+var\(--nav-title-width\)/);
+    expect(css).toMatch(/\.site-header-pair \{[^}]+transform: translate3d/);
+    expect(runtime).toContain('observe(headerTitle)');
+    expect(css).toContain('font-size: var(--nav-title-raster-size)');
+    expect(css).toMatch(/@keyframes nav-size \{\s*from \{ transform: scale\(1\); \}\s*to \{ transform: scale\(var\(--nav-title-min-scale\)\)/);
+    expect(css).toMatch(/\[data-title-expanded\][^{]+\{\s*animation: none;\s*transform: none;/);
+    expect(runtime).toContain("header.toggleAttribute('data-title-expanded', atHero)");
+    expect(runtime).toContain("'scale(var(--nav-title-min-scale))'");
+    expect(css).toContain('.site-header:not([data-home-nav]) .site-header-title { transform: none; }');
+  });
+
   it('shows the pane before completing the navbar and cancels docking on close', () => {
     const router = src('scripts/work-route.ts');
     expect(router).toMatch(/capturePreviewDock\(\)[\s\S]+syncChrome\(slug[^\n]+true\);\s+dock\?\.\(\)/);
@@ -57,7 +72,7 @@ describe('persistent site header', () => {
 
   it('pins the rendered pose while the animation switches timelines', () => {
     const nav = src('lib/hireMeRuntime.ts');
-    expect(nav).toContain('new DOMMatrixReadOnly(rowTransform).m42');
+    expect(nav).toContain('new DOMMatrixReadOnly(pairTransform).m42');
     expect(nav).toMatch(/setProperty\(property, from\)[\s\S]+animation\.currentTime = 0[\s\S]+animation\.startTime = startTime/);
     expect(nav).toContain('removeProperty(property)');
   });

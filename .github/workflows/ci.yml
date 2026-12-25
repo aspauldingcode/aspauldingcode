@@ -100,6 +100,14 @@ jobs:
             sleep 1
           done
           python scripts/check-portfolio-browsers.py ${{ matrix.engine }}
+          python scripts/check-title-raster.py ${{ matrix.engine }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: title-raster-${{ matrix.engine }}
+          path: title-raster-proof/
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         if: failure()
