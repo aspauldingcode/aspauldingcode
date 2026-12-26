@@ -1058,6 +1058,24 @@ a.profile-card-head:focus-visible {
   margin: 0;
 }
 
+.project-body blockquote {
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-size: 0.875em;
+  line-height: 1.5;
+  text-align: start;
+  hyphens: none;
+}
+
+.project-body blockquote p {
+  text-align: start;
+  text-align-last: start;
+  hyphens: none;
+}
+
 .project-body a {
   color: var(--accent);
 }
