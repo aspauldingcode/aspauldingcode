@@ -63,4 +63,4 @@ He put together slide shows on how computers work, then ran hands-on labs where 
 
 Members also built gaming desktops sold through Missoula Computes, a computer store in Missoula. The club became the most popular at the school in 2018; Computer Building later became a formal class at Sentinel after the club's success.
 
-> **Archival note:** Few detailed public records of SHSPCBuilds' early years are readily discoverable. The materials here preserve my own photos, slides and build notes from that period. The district's [2021–22 financial report (p. 95)](https://resources.finalsite.net/images/v1772818449/mcpsmtorg/il9q83tjfnzsyrhdpjxp/MissoulaPublicSchools63022IssuedFS.pdf#page=95) still lists the Computer Building Club.
+> **Archival note:** Few detailed public records of SHSPCBuilds' early years are readily discoverable. The materials here preserve Alex's own photos, slides and build notes from that period. The district's [2021–22 financial report (p. 95)](https://resources.finalsite.net/images/v1772818449/mcpsmtorg/il9q83tjfnzsyrhdpjxp/MissoulaPublicSchools63022IssuedFS.pdf#page=95) still lists the Computer Building Club.
