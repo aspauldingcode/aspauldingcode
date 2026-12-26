@@ -1070,6 +1070,12 @@ a.profile-card-head:focus-visible {
   hyphens: none;
 }
 
+.project-body blockquote p {
+  text-align: start;
+  text-align-last: start;
+  hyphens: none;
+}
+
 .project-body a {
   color: var(--accent);
 }
