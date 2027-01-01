@@ -16,15 +16,15 @@
   </style>
   <rect class="panel" x="0.5" y="0.5" width="719" height="249" rx="8"/>
   <g transform="translate(24,36)">
-  <text class="num">6,141</text>
+  <text class="num">6,148</text>
   <text class="lbl" y="28">Commits</text>
 </g>
 <g transform="translate(162,36)">
-  <text class="num">7,346</text>
+  <text class="num">7,356</text>
   <text class="lbl" y="28">Contributions</text>
 </g>
 <g transform="translate(300,36)">
-  <text class="num">207</text>
+  <text class="num">210</text>
   <text class="lbl" y="28">PRs</text>
 </g>
 <g transform="translate(438,36)">
@@ -37,7 +37,7 @@
 </g>
   <g transform="translate(24,100)">
   <text class="sec">Streak</text>
-  <text class="body" y="26">Current 12 days · Longest 26 days · 696 active days</text>
+  <text class="body" y="26">Current 14 days · Longest 26 days · 698 active days</text>
 </g>
   <g transform="translate(24,148)">
     <text class="sec">Languages</text>
@@ -50,8 +50,8 @@
 <g transform="translate(0,42)">
   <text class="lang" x="0" y="0">Rust</text>
   <rect class="track" x="100" y="-9" width="280" height="10" rx="2"/>
-  <rect x="100" y="-9" width="231" height="10" rx="2" fill="#dea584"/>
-  <text class="lang" x="390" y="0">26.9%</text>
+  <rect x="100" y="-9" width="232" height="10" rx="2" fill="#dea584"/>
+  <text class="lang" x="390" y="0">27%</text>
 </g>
 <g transform="translate(0,60)">
   <text class="lang" x="0" y="0">Swift</text>
