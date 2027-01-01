@@ -18,3 +18,21 @@ The artwork is not extracted from a wordmark, redrawn, or recolored.
 
 No vendor requests are required at runtime. The overall 36px square link
 control, keyboard/click behavior, and hover/focus label remain unchanged.
+
+## Color and optical sizing
+
+The six vector paths are unchanged from Simple Icons at
+`e3b386971d784df2da5144b592cdda58c4fb1c75`. Their pinned brand color
+metadata supplies Spotify #1ED760, Apple Music #FA243C, Deezer #A238FF,
+Pandora #224099, YouTube #FF0000, and TIDAL #000000 (white on dark).
+The vectors are Simple Icons representations, not a newly modified official
+marketing download. Apple Music is 30 CSS pixels, like other square app marks.
+Black or white backing keeps the cut-out glyphs recognizable and contrast stable.
+
+Primary branding references: https://developer.spotify.com/documentation/design ,
+https://marketing.services.apple/apple-music-identity-guidelines (the public
+Box icon package timed out; the pinned existing vector is retained),
+https://newsroom-deezer.com/2023/11/deezer-new-brand-identity-and-logo/ ,
+https://developer.pandora.com/docs/developer-resources/brand-assets/ ,
+https://tidal.com/press , https://brand.youtube/ .
+Amazon and iHeart supplied image files are unchanged. No new network requests.

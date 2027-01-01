@@ -1345,25 +1345,48 @@ a.profile-card-head:focus-visible {
   outline-offset: 2px;
 }
 
-/* Monochrome brand artwork stays independent of the theme accent color. */
+/* Brand colors from the pinned Simple Icons palette. Keep the existing
+   36px control, but give each mark a legible optical size. */
 .music-service-mark {
   display: block;
-  width: 1.125rem;
-  height: 1.125rem;
+  width: 1.5rem;
+  height: 1.5rem;
   fill: #000;
   flex: 0 0 auto;
 }
 
-@media (prefers-color-scheme: dark) {
-  .music-service-mark { fill: #fff; }
-  /* Apple approves its black icon on light backgrounds. Preserve it here. */
-  .music-service-mark.applemusic { fill: #000; background: #fff; border-radius: 0.2rem; }
+.music-service-mark.spotify {
+  fill: #1ed760;
+  background: #000;
+  border-radius: 50%;
 }
 
-/* Preserve the mark's own aspect ratio; the YouTube mark has a wider outline. */
+.music-service-mark.applemusic {
+  width: 1.875rem;
+  height: 1.875rem;
+  fill: #fa243c;
+  background: linear-gradient(#fff, #fff) center / 75% 75% no-repeat;
+}
+
+.music-service-mark.deezer { fill: #a238ff; }
+
+.music-service-mark.pandora {
+  fill: #224099;
+  background: #fff;
+  border-radius: 0.25rem;
+  padding: 2px;
+}
+
 .music-service-mark.youtube {
   width: 1.75rem;
   height: 1.75rem;
+  fill: #f00;
+  background: linear-gradient(#fff, #fff) center / 50% 40% no-repeat;
+}
+
+/* TIDAL's actual brand is black/white, not an invented accent. */
+@media (prefers-color-scheme: dark) {
+  .music-service-mark.tidal { fill: #fff; }
 }
 
 .music-service-mark.music-service-artwork {
