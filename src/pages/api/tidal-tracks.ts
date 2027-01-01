@@ -1,5 +1,8 @@
 import type { APIRoute } from 'astro';
 import { json } from '@/lib/http';
+import { fetchTidal, tidalRetryDelay } from '@/lib/tidalAuth';
+import matter from 'gray-matter';
+import modernOrange from '../../../content/work/modernorange-band.md?raw';
 
 export const prerender = false;
 
@@ -31,7 +34,16 @@ const albumCoverCache = new Map<string, { coverUrl: string | null }>();
 /** Dedupe concurrent identical catalog requests (React Strict Mode double-mount). */
 const catalogInflight = new Map<string, Promise<TrackManifestResult[]>>();
 
-let cachedToken: { value: string; expiresAt: number } | null = null;
+// Bundle the existing authored catalog, rather than duplicating track IDs or
+// requiring content files on a deployed serverless function's filesystem.
+const authoredTracks: unknown = matter(modernOrange).data.tracks;
+const allowedIds = new Set(
+  (Array.isArray(authoredTracks) ? authoredTracks : [])
+    .map((track: unknown) => asRecord(track)?.id)
+    .filter((id): id is string => typeof id === 'string' && /^[0-9]+$/.test(id)),
+);
+const reply = (data: unknown, status = 200) =>
+  json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 
 type ReleaseType = TrackManifestResult['releaseType'];
 
@@ -71,49 +83,17 @@ function classifyReleaseTypeFromAttributes(attrs: unknown): ReleaseType {
   return 'UNKNOWN';
 }
 
-function getCredentials() {
-  const clientId = process.env.TIDAL_CLIENT_ID;
-  const clientSecret = process.env.TIDAL_CLIENT_SECRET;
-  if (!clientId || !clientSecret) return null;
-  return { clientId, clientSecret };
-}
-
-async function getAccessToken() {
-  if (cachedToken && Date.now() < cachedToken.expiresAt) {
-    return cachedToken.value;
-  }
-  const creds = getCredentials();
-  if (!creds) return null;
-  const basic = Buffer.from(`${creds.clientId}:${creds.clientSecret}`).toString('base64');
-  const res = await fetch('https://auth.tidal.com/v1/oauth2/token', {
-    method: 'POST',
-    headers: {
-      Authorization: `Basic ${basic}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: 'grant_type=client_credentials',
-    cache: 'no-store',
-  });
-  if (!res.ok) return null;
-  const data = await res.json();
-  const token = typeof data.access_token === 'string' ? data.access_token : null;
-  if (!token) return null;
-  const expiresIn = Number(data.expires_in);
-  const ttlMs = Number.isFinite(expiresIn)
-    ? Math.max(30_000, (expiresIn - 60) * 1000)
-    : 50 * 60 * 1000;
-  cachedToken = { value: token, expiresAt: Date.now() + ttlMs };
-  return token;
-}
-
 function cacheExpiryFromManifestUri(uri: string) {
   try {
     const parsed = new URL(uri);
     const raw = parsed.searchParams.get('Expires');
     if (!raw) return Date.now() + MANIFEST_CACHE_FALLBACK_MS;
     const secs = Number(raw);
-    if (!Number.isFinite(secs) || secs <= 0) return Date.now() + MANIFEST_CACHE_FALLBACK_MS;
-    return Math.max(Date.now() + 30_000, secs * 1000 - 60_000);
+    if (!Number.isFinite(secs) || secs <= 0) return 0;
+    const now = Date.now();
+    const remaining = secs * 1000 - now;
+    if (remaining <= 0) return 0;
+    return now + Math.min(MANIFEST_CACHE_FALLBACK_MS, remaining - Math.min(60_000, remaining / 10));
   } catch {
     return Date.now() + MANIFEST_CACHE_FALLBACK_MS;
   }
@@ -150,13 +130,12 @@ function rewriteInlineManifestSegments(content: string): string {
     .join('\n');
 }
 
-async function fetchTrackManifest(id: string, token: string, countryCode: string, audioOnly: boolean): Promise<TrackManifestResult> {
+async function fetchTrackManifest(id: string, countryCode: string, audioOnly: boolean): Promise<TrackManifestResult> {
   const cacheKey = `${countryCode}:${id}:${audioOnly}`;
   const now = Date.now();
   const cached = manifestCache.get(cacheKey);
-  if (cached && now < cached.expiresAt) {
-    return cached.payload;
-  }
+  if (cached && now < cached.expiresAt) return cached.payload;
+  if (cached) manifestCache.delete(cacheKey);
 
   const url = new URL(`https://openapi.tidal.com/v2/trackManifests/${id}`);
   url.searchParams.set('countryCode', countryCode);
@@ -167,36 +146,17 @@ async function fetchTrackManifest(id: string, token: string, countryCode: string
   url.searchParams.set('formats', 'AACLC,HEAACV1');
 
   let body: unknown = null;
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    const res = await fetch(url.toString(), {
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: 'application/vnd.api+json',
-      },
-      cache: 'no-store',
-    });
-
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const res = await fetchTidal(url);
     if (res.status === 429 || res.status >= 500) {
-      if (cached) return cached.payload;
-      await new Promise((resolve) => setTimeout(resolve, 300 * (attempt + 1)));
+      const delay = tidalRetryDelay(res, 300);
+      // No long sleeps in a serverless invocation or retry before Retry-After.
+      if (attempt || delay > 1_000) throw new Error('TIDAL API temporarily unavailable');
+      void res.body?.cancel().catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, delay));
       continue;
     }
-
-    if (!res.ok) {
-      if (attempt < 3) {
-        await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)));
-        continue;
-      }
-      return {
-        id,
-        uri: null,
-        trackPresentation: 'UNKNOWN',
-        coverUrl: null,
-        releaseTitle: null,
-        releaseType: 'UNKNOWN',
-      };
-    }
-
+    if (!res.ok) break;
     body = await res.json();
     break;
   }
@@ -257,32 +217,24 @@ async function fetchTrackManifest(id: string, token: string, countryCode: string
   };
 
   if (!audioOnly) {
-    const cover = await fetchTrackCoverArt(id, token, countryCode);
+    const cover = await fetchTrackCoverArt(id, countryCode);
     Object.assign(payload, cover);
   }
 
-  manifestCache.set(cacheKey, {
-    payload,
-    // Use the original TIDAL CDN URL (with its Expires param) for expiry;
-    // our proxy URL doesn't carry that param.
-    expiresAt: rawTidalUri ? cacheExpiryFromManifestUri(rawTidalUri) : now + 60_000,
-  });
+  // Do not cache missing, expired or rejected manifests. Successful entries
+  // keep their existing short cache, but never beyond a known signed expiry.
+  const expiresAt = rawTidalUri ? cacheExpiryFromManifestUri(rawTidalUri) : now + 60_000;
+  if ((uri || manifest) && expiresAt > Date.now()) manifestCache.set(cacheKey, { payload, expiresAt });
 
   return payload;
 }
 
-async function fetchTrackCoverArt(id: string, token: string, countryCode: string) {
+async function fetchTrackCoverArt(id: string, countryCode: string) {
   const trackUrl = new URL(`https://openapi.tidal.com/v2/tracks/${id}`);
   trackUrl.searchParams.set('countryCode', countryCode);
   trackUrl.searchParams.set('include', 'albums');
 
-  const trackRes = await fetch(trackUrl.toString(), {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.api+json',
-    },
-    cache: 'no-store',
-  });
+  const trackRes = await fetchTidal(trackUrl);
 
   if (!trackRes.ok) {
     return { coverUrl: null as string | null, releaseTitle: null as string | null, releaseType: 'UNKNOWN' as const };
@@ -318,13 +270,7 @@ async function fetchTrackCoverArt(id: string, token: string, countryCode: string
 
   const coverRelUrl = new URL(`https://openapi.tidal.com/v2/albums/${albumId}/relationships/coverArt`);
   coverRelUrl.searchParams.set('countryCode', countryCode);
-  const coverRelRes = await fetch(coverRelUrl.toString(), {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.api+json',
-    },
-    cache: 'no-store',
-  });
+  const coverRelRes = await fetchTidal(coverRelUrl);
   if (!coverRelRes.ok) return { coverUrl: null as string | null, releaseTitle, releaseType };
   const coverRelBody = asRecord(await coverRelRes.json());
   const coverRelData = Array.isArray(coverRelBody?.data) ? coverRelBody.data : [];
@@ -334,13 +280,7 @@ async function fetchTrackCoverArt(id: string, token: string, countryCode: string
 
   const artUrl = new URL(`https://openapi.tidal.com/v2/artworks/${artId}`);
   artUrl.searchParams.set('countryCode', countryCode);
-  const artRes = await fetch(artUrl.toString(), {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.api+json',
-    },
-    cache: 'no-store',
-  });
+  const artRes = await fetchTidal(artUrl);
   if (!artRes.ok) return { coverUrl: null as string | null, releaseTitle, releaseType };
   const artBody = asRecord(await artRes.json());
   const artAttrs = asRecord(asRecord(artBody?.data)?.attributes);
@@ -364,34 +304,22 @@ export const GET: APIRoute = async ({ url }) => {
   const idsRaw = url.searchParams.get('ids') ?? '';
   const countryCode = 'US';
   const audioOnly = url.searchParams.get('media') === 'audio';
-  const ids = idsRaw
-    .split(',')
-    .map((id) => id.trim())
-    .filter((id) => /^[0-9]+$/.test(id));
-
-  if (!ids.length) {
-    return json({ error: 'No valid track ids provided' }, 400);
+  // Reject arbitrary catalog lookups and bound a request before any OAuth call.
+  if (!idsRaw || idsRaw.length > 1024) return reply({ error: 'Invalid track ids' }, 400);
+  const ids = idsRaw.split(',').map((id) => id.trim());
+  if (ids.length > allowedIds.size || new Set(ids).size !== ids.length ||
+      ids.some((id) => !allowedIds.has(id))) {
+    return reply({ error: 'Invalid track ids' }, 400);
   }
 
   const flightKey = `${countryCode}:${ids.join(',')}:${audioOnly}`;
   let pending = catalogInflight.get(flightKey);
   if (!pending) {
     pending = (async () => {
-      const token = await getAccessToken();
-      if (!token) throw new Error('token');
-
       const tracks: TrackManifestResult[] = [];
       for (const id of ids) {
         // Sequential on purpose to reduce burst rate limiting from TIDAL.
-        tracks.push(await fetchTrackManifest(id, token, countryCode, audioOnly));
-      }
-
-      // One retry pass for any track that came back without a stream.
-      for (let i = 0; i < tracks.length; i++) {
-        const t = tracks[i]!;
-        if (t.uri || t.manifest) continue;
-        await new Promise((r) => setTimeout(r, 400));
-        tracks[i] = await fetchTrackManifest(t.id, token, countryCode, audioOnly);
+        tracks.push(await fetchTrackManifest(id, countryCode, audioOnly));
       }
 
       return tracks;
@@ -403,8 +331,8 @@ export const GET: APIRoute = async ({ url }) => {
 
   try {
     const tracks = await pending;
-    return json({ tracks });
+    return reply({ tracks });
   } catch {
-    return json({ error: 'Failed to obtain TIDAL access token' }, 500);
+    return reply({ error: 'TIDAL preview service unavailable' }, 503);
   }
 };
